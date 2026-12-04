@@ -43,6 +43,29 @@ import modules.callbacks  # noqa: F401 — enregistre les @callback
 server = app.server  # WSGI entry point pour gunicorn (app:server)
 
 
+# ── Registre homeOS : /health + annonce au portail ───────────────────────────
+# Convention : cf. portal/README.md. Les replis MQTT viennent du config.py
+# partagé ; HOMEOS_MQTT_HOST (compose) prime s'il est défini.
+
+@server.route("/health")
+def health():
+    return {"status": "ok", "version": APP_VERSION}
+
+
+from homeos_announce import announce  # noqa: E402
+
+announce(
+    "main_dashboard", "Main Dashboard",
+    port=MAIN_DASHBOARD_PORT,
+    description="Temps réel : capteurs, météo, énergie, musique",
+    category="dashboard", icon="gauge", order=10, version=APP_VERSION,
+    mqtt_host=getattr(CFG, "MQTT_BROKER_HOST", None),
+    mqtt_port=getattr(CFG, "MQTT_BROKER_PORT", None),
+    mqtt_username=getattr(CFG, "MQTT_USERNAME", "") or None,
+    mqtt_password=getattr(CFG, "MQTT_PASSWORD", "") or None,
+)
+
+
 # ── Pré-fetch au démarrage ─────────────────────────────────────────────────────
 # Contrairement au dashboard historique, il n'y a plus de MQTT/météo/réseau à
 # pré-chauffer ici (data_broker s'en charge) — seule la connexion Plex, propre
