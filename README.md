@@ -290,7 +290,9 @@ modules/
   dashboard_layout.py       Construit tout le layout (les 10 pages, une seule
                             fois au démarrage) à partir de ROOMS
   callbacks.py              Tous les @callback, groupés par domaine
-  theme.py                  Palette, typographies, helpers de style, thème Plotly
+  theme.py                  Thème du dashboard : réexporte la charte + constantes propres
+  homeos_theme.py           Palette, typographies, helpers de style, thème Plotly :
+                            charte graphique homeOS (copie gérée par sync.py)
   data_cache.py             Accès SQLite : lecture cache/history, séries,
                             statistiques, purge
   db_status.py              État UP / OUTDATED / DOWN d'une source, déduit de la
@@ -305,7 +307,10 @@ modules/
   logic_engine.py           Aiguillage du traitement des messages (stub FORWARD)
   lazy.py                   Proxy d'import paresseux (numpy, pandas, onnxruntime)
 
-assets/cyberpunk.css        Feuille de style (chargée automatiquement par Dash)
+assets/00-homeos-*.css      Charte graphique homeOS (jetons + socle), polices dans
+                            assets/fonts/ — copies gérées par homeos_theme/sync.py
+assets/cyberpunk.css        Composants propres au dashboard (chargé après la charte)
+homeos-theme.lock.json      Version et empreintes de la copie de la charte
 tests/                      175 tests unitaires
 ```
 
