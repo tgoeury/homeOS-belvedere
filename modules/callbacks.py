@@ -2888,6 +2888,7 @@ def start_download(_n, url, params, quality):
 
 @callback(
     Output("dl-action-store",   "data"),
+    Output("interval-ytdlp",    "disabled", allow_duplicate=True),
     Input("dl-ok",              "n_clicks"),
     Input("dl-cancel",          "n_clicks"),
     State("dl-tag-artist",      "value"),
@@ -2900,7 +2901,16 @@ def start_download(_n, url, params, quality):
     prevent_initial_call=True,
 )
 def collect_dl_action(_ok, _cancel, artist, albumartist, album, year, title, files, save_device):
-    """Capture l'intention OK / Annuler et les tags saisis vers dl-action-store."""
+    """
+    Capture l'intention OK / Annuler et les tags saisis vers dl-action-store.
+
+    Coupe aussi l'interval dans la même réponse : update_dl_display est déclenché à
+    la fois par dl-action-store et par interval-ytdlp, et le renderer Dash ignore la
+    réponse d'un appel dépassé par un appel plus récent du même callback. Sur RPi,
+    le traitement d'« Enregistrer » (tags + base) dure > 1 s : un tick partait
+    pendant ce temps et sa réponse (no_update) remplaçait celle de l'action — le
+    formulaire ID3 restait affiché. toggle_dl_interval ré-évalue ensuite l'état.
+    """
     return {
         "action":         "ok" if ctx.triggered_id == "dl-ok" else "cancel",
         "artist":         artist      or "",
@@ -2911,7 +2921,7 @@ def collect_dl_action(_ok, _cancel, artist, albumartist, album, year, title, fil
         "files":          files       or [],
         "save_on_device": bool(save_device),
         "ts":             time.time(),
-    }
+    }, True
 
 
 @callback(
@@ -3027,6 +3037,18 @@ def update_dl_display(_n, trigger, action, state):
     # ── Polling ───────────────────────────────────────────────────────────────
     snap = ytdlp_service.get_snapshot()
     if snap is None:
+        # Filet de sécurité : le job a été soldé (clear) mais l'UI est restée sur le
+        # formulaire ID3 (réponse de l'action perdue) → retour à l'état initial.
+        if last_status == "success":
+            return (
+                _DL_HIDDEN, _BAR_RESET, "Initialisation…",
+                _DL_HIDDEN,
+                "", "", "", "", "",
+                _DL_FLEX_ROW,
+                False, "",
+                {}, [],
+                no_update,
+            )
         return (no_update,) * 15
 
     status = snap["status"]
