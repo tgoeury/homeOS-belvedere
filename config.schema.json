@@ -1,0 +1,483 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "main_dashboard — config.yml",
+  "description": "Réglages métier du dashboard principal. Les réglages de déploiement (broker MQTT, adresse publique, port, portail) viennent des variables d'environnement posées par le deployer et priment sur ce fichier.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": {
+    "^links$": {
+      "deprecated": true,
+      "title": "Clé retirée",
+      "description": "Anciennes cibles des boutons vers les autres dashboards, remplacés par le portail. Acceptée pour les config.yml déjà installés, sans effet : peut être supprimée."
+    }
+  },
+  "properties": {
+    "home": {
+      "type": "object",
+      "title": "Logement",
+      "description": "Identité du logement.",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Nom du logement",
+          "description": "Affiché dans la barre du haut et dans le titre de l'onglet du navigateur."
+        }
+      }
+    },
+    "geo": {
+      "type": "object",
+      "title": "Localisation",
+      "description": "Position du logement : moteur de confort (position du soleil, météo d'inférence) et étiquette de la page Météo.",
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "title": "Latitude",
+          "description": "En degrés décimaux. Doit correspondre à celle de data_broker."
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "title": "Longitude",
+          "description": "En degrés décimaux. Doit correspondre à celle de data_broker."
+        },
+        "label": {
+          "type": "string",
+          "title": "Étiquette météo",
+          "description": "Texte affiché en page Météo, ex. « Paris // EXT. 48°51'N 2°21'E »."
+        }
+      }
+    },
+    "server": {
+      "type": "object",
+      "title": "Serveur",
+      "description": "Lancement de développement (python app.py). Dans homeOS, le port est imposé par le deployer (HOMEOS_PUBLIC_PORT).",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Adresse d'écoute",
+          "description": "Adresse d'écoute du serveur de développement (0.0.0.0 = toutes les interfaces)."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "title": "Port",
+          "description": "Port annoncé au portail et port du serveur de développement. HOMEOS_PUBLIC_PORT prime."
+        },
+        "debug": {
+          "type": "boolean",
+          "title": "Mode debug",
+          "description": "Mode debug de Dash (développement seulement)."
+        }
+      }
+    },
+    "intervals_ms": {
+      "type": "object",
+      "title": "Rafraîchissements (ms)",
+      "description": "Intervalles de rafraîchissement des pages, en millisecondes.",
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "type": "integer",
+          "minimum": 200,
+          "title": "Horloge",
+          "description": "Horloge et lecteur audio."
+        },
+        "sensors": {
+          "type": "integer",
+          "minimum": 500,
+          "title": "Capteurs",
+          "description": "Valeurs des capteurs."
+        },
+        "system": {
+          "type": "integer",
+          "minimum": 500,
+          "title": "Système",
+          "description": "CPU, mémoire, disque de la machine."
+        },
+        "weather": {
+          "type": "integer",
+          "minimum": 1000,
+          "title": "Météo",
+          "description": "Page Météo."
+        },
+        "timers": {
+          "type": "integer",
+          "minimum": 200,
+          "title": "Minuteurs",
+          "description": "Page Minuteurs."
+        },
+        "chatbot": {
+          "type": "integer",
+          "minimum": 200,
+          "title": "Chatbot",
+          "description": "Nouveaux messages du chatbot."
+        }
+      }
+    },
+    "plex": {
+      "type": "object",
+      "title": "Plex (onglet Musique)",
+      "description": "Serveur Plex du lecteur de musique. Jeton vide = onglet Musique désactivé.",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string",
+          "title": "Hôte",
+          "description": "IP ou nom du serveur Plex."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "title": "Port",
+          "description": "Port du serveur Plex (32400 par défaut)."
+        },
+        "token": {
+          "type": "string",
+          "title": "Jeton",
+          "description": "Jeton du compte administrateur (Préférences Plex → Réseau). Vide = onglet désactivé.",
+          "x-homeos-secret": true
+        },
+        "server_name": {
+          "type": "string",
+          "title": "Nom du serveur",
+          "description": "Nom du serveur tel qu'il apparaît dans Plex (utilisé avec un utilisateur Plex Home)."
+        },
+        "home_user": {
+          "type": "string",
+          "title": "Utilisateur Plex Home",
+          "description": "Facultatif : utilisateur géré. Vide = connexion directe avec le jeton administrateur."
+        }
+      }
+    },
+    "energy": {
+      "type": "object",
+      "title": "Énergie (onglet Énergie)",
+      "description": "Consommation Enedis collectée par data_broker : ce dashboard ne fait que l'afficher.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Onglet Énergie",
+          "description": "Affiche l'onglet Énergie (à activer si data_broker collecte Enedis)."
+        },
+        "price_kwh": {
+          "type": "number",
+          "minimum": 0,
+          "title": "Prix du kWh (€)",
+          "description": "Prix TTC du kWh, pour l'affichage en euros."
+        }
+      }
+    },
+    "synology_chat": {
+      "type": "object",
+      "title": "Synology Chat",
+      "description": "Intégration directe du chatbot avec Synology Chat. Webhook vide = onglet Chatbot désactivé.",
+      "additionalProperties": false,
+      "properties": {
+        "webhook_url": {
+          "type": "string",
+          "title": "Webhook entrant",
+          "description": "Synology Chat → Intégrations → Webhooks entrants. Contient un jeton.",
+          "x-homeos-secret": true
+        },
+        "token": {
+          "type": "string",
+          "title": "Jeton du bot sortant",
+          "description": "Synology Chat → Intégrations → Bots. Vérifié sur /webhook/chat ; vide = webhook refusé.",
+          "x-homeos-secret": true
+        }
+      }
+    },
+    "chatbot": {
+      "type": "object",
+      "title": "Chatbot",
+      "description": "Agent conversationnel (API LangGraph).",
+      "additionalProperties": false,
+      "properties": {
+        "api_url": {
+          "type": "string",
+          "title": "URL de l'API",
+          "description": "URL du service LangGraph, ex. http://chatbot:8000."
+        }
+      }
+    },
+    "alerts": {
+      "type": "object",
+      "title": "Seuils d'alerte",
+      "description": "Seuils des couleurs et alertes des capteurs.",
+      "additionalProperties": false,
+      "properties": {
+        "temp_min": {
+          "type": "number",
+          "title": "Température min (°C)",
+          "description": "En dessous : alerte froid."
+        },
+        "temp_max": {
+          "type": "number",
+          "title": "Température max (°C)",
+          "description": "Au dessus : alerte chaud."
+        },
+        "hygro_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "title": "Hygrométrie min (%)",
+          "description": "Plage d'hygrométrie confortable : borne basse."
+        },
+        "hygro_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "title": "Hygrométrie max (%)",
+          "description": "Plage d'hygrométrie confortable : borne haute."
+        },
+        "humi_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "title": "Humidité du sol min (%)",
+          "description": "Plantes : arrosage requis en dessous."
+        },
+        "humi_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "title": "Humidité du sol max (%)",
+          "description": "Plantes : trop arrosé au dessus."
+        },
+        "plant_water_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "title": "Alerte d'arrosage (%)",
+          "description": "Humidité du sol en dessous de laquelle une alerte est journalisée."
+        },
+        "fridge": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Frigo (°C)",
+          "description": "Seuil du capteur « frigo-temp » ; vide = pas d'alerte."
+        },
+        "freezer": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "title": "Congélateur (°C)",
+          "description": "Seuil du capteur « congelateur-temp » ; vide = pas d'alerte."
+        }
+      }
+    },
+    "comfort": {
+      "type": "object",
+      "title": "Moteur de confort",
+      "description": "Planification volets/fenêtres par le modèle thermique.",
+      "additionalProperties": false,
+      "properties": {
+        "n_candidates": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "title": "Plannings candidats",
+          "description": "Nombre de plannings évalués par calcul (plus = meilleur et plus lent)."
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "title": "Modèles ONNX",
+      "description": "Réception des modèles du moteur de confort, envoyés par home_model (push_model.py).",
+      "additionalProperties": false,
+      "properties": {
+        "push_token": {
+          "type": "string",
+          "title": "Jeton d'envoi",
+          "description": "Jeton attendu par POST /api/models (à donner à home_model dans HOMEOS_MODELS_TOKEN). Vide = réception désactivée.",
+          "x-homeos-secret": true
+        }
+      }
+    },
+    "mqtt": {
+      "type": "object",
+      "title": "MQTT",
+      "description": "Broker de l'annonce au portail. Dans homeOS, l'hôte et le port sont imposés par le deployer.",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string",
+          "title": "Hôte",
+          "description": "Broker MQTT (HOMEOS_MQTT_HOST prime)."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "title": "Port",
+          "description": "Port du broker (HOMEOS_MQTT_PORT prime)."
+        },
+        "username": {
+          "type": "string",
+          "title": "Utilisateur",
+          "description": "Vide si le broker est anonyme."
+        },
+        "password": {
+          "type": "string",
+          "title": "Mot de passe",
+          "description": "Vide si le broker est anonyme.",
+          "x-homeos-secret": true
+        }
+      }
+    },
+    "rooms": {
+      "type": "array",
+      "title": "Pièces et capteurs",
+      "description": "Doit correspondre aux pièces de data_broker. Une pièce dont l'id commence par « ext- » est extérieure (exclue de l'onglet Confort).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "sensors"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "title": "Id",
+            "description": "Identifiant de la pièce (minuscules)."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Nom",
+            "description": "Nom affiché."
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "cyan",
+              "cyan2",
+              "cyan_dim",
+              "yellow",
+              "yellow_dim",
+              "red",
+              "green",
+              "orange",
+              "text",
+              "text_mid",
+              "text_dim"
+            ],
+            "title": "Couleur",
+            "description": "Couleur d'accent de la pièce."
+          },
+          "sensors": {
+            "type": "array",
+            "title": "Capteurs",
+            "description": "Capteurs de la pièce.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "label"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "title": "Id",
+                  "description": "Id du capteur, ex. salon-temp (préfixe = pièce)."
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "title": "Libellé",
+                  "description": "Ex. Température, Hygrométrie, Luminosité."
+                },
+                "default": {
+                  "type": "string",
+                  "title": "Valeur affichée par défaut",
+                  "description": "Avant la première mesure, ex. --°C."
+                },
+                "color": {
+                  "type": "string",
+                  "enum": [
+                    "cyan",
+                    "cyan2",
+                    "cyan_dim",
+                    "yellow",
+                    "yellow_dim",
+                    "red",
+                    "green",
+                    "orange",
+                    "text",
+                    "text_mid",
+                    "text_dim"
+                  ],
+                  "title": "Couleur",
+                  "description": "Couleur de la valeur."
+                },
+                "source": {
+                  "type": "string",
+                  "title": "Source",
+                  "description": "Matériel affiché sous la valeur, ex. SNZB-02P · Zigbee2MQTT."
+                },
+                "home_slot": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3,
+                  "title": "Position sur l'accueil",
+                  "description": "1 à 3 : carte de la page d'accueil ; 0 = absent."
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "furniture"
+                  ],
+                  "title": "Nature",
+                  "description": "room = ambiance de la pièce (graphes, ressenti) ; furniture = meuble/appareil (frigo, congélateur…)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "zigbee_devices": {
+      "type": "object",
+      "title": "Appareils Zigbee",
+      "description": "friendly_name Zigbee2MQTT → {room: …, type: …} | {plant: …} | {window: …}. Doit correspondre à data_broker.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "plant": {
+            "type": "string"
+          },
+          "window": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

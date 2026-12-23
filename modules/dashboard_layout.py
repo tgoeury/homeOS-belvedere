@@ -113,7 +113,7 @@ def _bar_row(label: str, pct: int, color: str = CP["cyan"],
 
 
 def _not_configured_panel(page_id: str, service_name: str, hint_lines: list[str]) -> html.Div:
-    """Remplace une page dont le service n'est pas configuré dans config.py."""
+    """Remplace une page dont le service n'est pas configuré dans config.yml."""
     return html.Div([
         html.Div([
             html.Div([
@@ -142,16 +142,6 @@ def _not_configured_panel(page_id: str, service_name: str, hint_lines: list[str]
 
 
 # ── Topbar ────────────────────────────────────────────────────────────────────
-
-def _link_button(text: str, link_id: str) -> html.A:
-    """Bouton topbar vers un autre dashboard HomeOS (href résolu côté client)."""
-    return html.A(text, id=link_id, href="#", style={
-        "fontSize": "13px", "fontWeight": "700", "fontFamily": FONT_MONO,
-        "letterSpacing": "2px", "color": CP["cyan"], "textDecoration": "none",
-        "border": f"1px solid {CP['border']}", "padding": "6px 12px",
-        "whiteSpace": "nowrap",
-    })
-
 
 def _topbar() -> html.Div:
     """Barre supérieure fixe : logo HomeOS, badges de statut des services, horloge."""
@@ -183,13 +173,6 @@ def _topbar() -> html.Div:
             _status_badge("CONFORT", CP["red"], dot_id="badge-confort"),
         ], style={"flex": "1", "display": "flex", "alignItems": "center", "gap": "20px",
                   "padding": "0 20px", "borderRight": "1px solid rgba(0,229,255,0.1)"}),
-
-        # Liens vers les dashboards voisins, à gauche de l'horloge
-        html.Div([
-            _link_button("◂ DATA BROKER", "btn-open-broker"),
-            _link_button("EXTENDED DASHBOARD ▸", "btn-open-extended"),
-        ], style={"padding": "10px 16px", "display": "flex", "alignItems": "center",
-                  "gap": "10px", "borderRight": "1px solid rgba(0,229,255,0.1)"}),
 
         # OS + Horloge
         html.Div([
@@ -916,11 +899,11 @@ def _page_musique() -> html.Div:
     """Page Musique : lecteur Plex avec file d'attente, recherche, artistes récents, playlists."""
     if not CFG.PLEX_TOKEN:
         return _not_configured_panel("musique", "Musique", [
-            "Renseignez PLEX_TOKEN dans config.py pour activer le lecteur Plex.",
-            "PLEX_HOST        : IP ou hostname du serveur Plex",
-            "PLEX_PORT        : port d'accès (défaut 32400)",
-            "PLEX_TOKEN       : token du compte admin (Préférences Plex → Réseau)",
-            "PLEX_SERVER_NAME : nom du serveur tel qu'il apparaît dans Plex",
+            "Renseignez plex.token dans config.yml pour activer le lecteur Plex.",
+            "plex.host        : IP ou hostname du serveur Plex",
+            "plex.port        : port d'accès (défaut 32400)",
+            "plex.token       : token du compte admin (Préférences Plex → Réseau)",
+            "plex.server_name : nom du serveur tel qu'il apparaît dans Plex",
         ])
     return html.Div([
 
@@ -1196,12 +1179,11 @@ def _page_energie() -> html.Div:
     Graphique   : barplot 30 jours avec code couleur au-dessus/en-dessous du 75e percentile.
     Toggle      : affichage en kWh ou en €.
     """
-    if not (CFG.ENEDIS_TOKEN and CFG.ENEDIS_PRM):
+    if not CFG.ENEDIS_ENABLED:
         return _not_configured_panel("energie", "Énergie", [
-            "Renseignez ENEDIS_TOKEN et ENEDIS_PRM dans config.py pour activer le suivi Enedis.",
-            "Token : https://conso.boris.sh/ → autoriser l'accès à vos données Enedis",
-            "PRM   : identifiant PDL à 14 chiffres, imprimé sur vos factures Enedis",
-            "ELECTRICITY_PRICE_KWH : prix du kWh en € (TTC) pour l'affichage en euros",
+            "Activez energy.enabled dans config.yml pour afficher le suivi Enedis.",
+            "La consommation est collectée par data_broker (jeton et PDL Enedis dans SA config).",
+            "energy.price_kwh : prix du kWh en € (TTC) pour l'affichage en euros",
         ])
 
     def _stat_card(label: str, comp_id: str, accent: str) -> html.Div:
@@ -1395,10 +1377,10 @@ def _page_chatbot() -> html.Div:
     """Page Chatbot : interface LangGraph Agent via API REST (POST /chat)."""
     if not (CFG.SYNOLOGY_CHAT_WEBHOOK_URL and CFG.CHATBOT_API_URL):
         return _not_configured_panel("chatbot", "Chatbot", [
-            "Renseignez les variables suivantes dans config.py pour activer le chatbot.",
-            "CHATBOT_API_URL           : URL du service LangGraph (ex : http://localhost:8000)",
-            "SYNOLOGY_CHAT_WEBHOOK_URL : Synology Chat → Intégrations → Webhooks → webhook entrant",
-            "SYNOLOGY_CHAT_TOKEN       : Synology Chat → Intégrations → Bots → bot sortant",
+            "Renseignez les clés suivantes dans config.yml pour activer le chatbot.",
+            "chatbot.api_url             : URL du service LangGraph (ex : http://localhost:8000)",
+            "synology_chat.webhook_url   : Synology Chat → Intégrations → Webhooks → webhook entrant",
+            "synology_chat.token         : Synology Chat → Intégrations → Bots → bot sortant",
         ])
     return html.Div([
         dcc.Interval(id="interval-chatbot", interval=CFG.INTERVAL_CHATBOT_MS, n_intervals=0),
@@ -1487,12 +1469,6 @@ def build_layout() -> html.Div:
         html.Div(className="scanlines"),
 
         dcc.Store(id="active-page-store", data="accueil"),
-        dcc.Store(id="links-cfg", data={
-            "broker":   {"port": getattr(CFG, "DATA_BROKER_PORT", 8060),
-                         "url":  getattr(CFG, "DATA_BROKER_URL", "")},
-            "extended": {"port": CFG.EXTENDED_DASHBOARD_PORT,
-                         "url":  getattr(CFG, "EXTENDED_DASHBOARD_URL", "")},
-        }),
 
         html.Div([
             _topbar(),

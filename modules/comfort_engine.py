@@ -10,7 +10,10 @@ Code extrait et intégré depuis modules/home_model/ (projet autonome supprimé)
 
 Données météo : OpenMeteo hourly (past_days=2, forecast_days=2), mises en cache
 dans data_cache sous la clé 'weather.inference' (TTL 10 min).
-Modèles ONNX : ./models/limited.onnx  (et full.onnx pour model_status())
+Modèles ONNX : MODELS_DIR/limited.onnx  (et full.onnx pour model_status())
+  MODELS_DIR = HOMEOS_MODELS_DIR, sinon <racine>/state/models (/app/state/models
+  dans l'image, dossier data/ propre au service). Ils y arrivent par
+  POST /api/models (modules/model_store.py), envoyés par home_model.
 Les métadonnées (colonnes, stats de normalisation, hyperparamètres) sont
 embarquées directement dans les fichiers ONNX (champ 'home_model_meta').
 
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,7 +49,7 @@ logger = logging.getLogger(__name__)
 # ── Chemins ───────────────────────────────────────────────────────────────────
 
 _ROOT      = Path(__file__).parent.parent
-MODELS_DIR = _ROOT / "models"
+MODELS_DIR = Path(os.environ.get("HOMEOS_MODELS_DIR") or _ROOT / "state" / "models")
 
 # ── Config HomeOS (géolocalisation + pièces) ─────────────────────────────────
 
@@ -118,7 +122,7 @@ class RoomPlan:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def model_status() -> str:
-    """'full', 'limited' ou 'none' selon les modèles ONNX présents dans ./models/."""
+    """'full', 'limited' ou 'none' selon les modèles ONNX présents dans MODELS_DIR."""
     if (MODELS_DIR / "full.onnx").exists():
         return STATUS_FULL
     if (MODELS_DIR / "limited.onnx").exists():
@@ -396,7 +400,7 @@ def _build_feature_table() -> pd.DataFrame:
 _MODEL_CACHE: tuple | None = None   # (mtime, sess, meta)
 
 
-def _load_onnx_model(path: Path = MODELS_DIR / "limited.onnx") -> tuple[ort.InferenceSession, dict]:
+def _load_onnx_model(path: Path | None = None) -> tuple[ort.InferenceSession, dict]:
     """Charge une session ONNX Runtime et extrait les métadonnées embarquées.
 
     Les métadonnées (colonnes, stats de normalisation, hyperparamètres) sont
@@ -410,6 +414,8 @@ def _load_onnx_model(path: Path = MODELS_DIR / "limited.onnx") -> tuple[ort.Infe
     Retourne : (session, meta_dict)
     """
     global _MODEL_CACHE
+    if path is None:
+        path = MODELS_DIR / "limited.onnx"   # évalué à l'appel : MODELS_DIR peut changer
     mtime = path.stat().st_mtime
     if _MODEL_CACHE is not None and _MODEL_CACHE[0] == mtime:
         return _MODEL_CACHE[1], _MODEL_CACHE[2]
@@ -428,6 +434,14 @@ def _load_onnx_model(path: Path = MODELS_DIR / "limited.onnx") -> tuple[ort.Infe
             "target_stats":  _to_stats(raw["target_stats"])}
     _MODEL_CACHE = (mtime, sess, meta)
     return sess, meta
+
+
+def reload_models() -> None:
+    """Oublie la session ONNX et les plans mémorisés : appelé après l'installation
+    d'un nouveau modèle (POST /api/models), le prochain calcul relit le fichier."""
+    global _MODEL_CACHE
+    _MODEL_CACHE = None
+    _INFERENCE_CACHE.clear()
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

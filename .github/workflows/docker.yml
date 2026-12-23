@@ -51,12 +51,8 @@ jobs:
       - name: Installer les dépendances
         run: pip install -r requirements-dev.txt
 
-      # config.py n'est pas versionné (secrets Plex/Enedis/Synology et données
-      # personnelles) : les tests ont besoin d'un config importable, le modèle
-      # fait l'affaire.
-      - name: Préparer config.py depuis le modèle
-        run: cp config.example.py config.py
-
+      # config.py est le chargeur (versionné) : sans config.yml, il prend les
+      # défauts de config.example.yml. Aucune préparation nécessaire.
       - name: pytest
         run: pytest
 
@@ -122,16 +118,19 @@ jobs:
       # vérifie que gunicorn répond réellement.
       - name: Test de démarrage
         run: |
-          # Le volume data doit être inscriptible par l'utilisateur du conteneur
-          # (appuser, uid 1000) alors que le runner tourne en uid 1001 — et
-          # SQLite a besoin d'écrire cache.db-wal/-shm même pour lire.
-          mkdir -p ci-data && chmod 777 ci-data
+          # Les volumes data et state doivent être inscriptibles par l'utilisateur
+          # du conteneur (appuser, uid 1000) alors que le runner tourne en uid
+          # 1001 — et SQLite a besoin d'écrire cache.db-wal/-shm même pour lire.
+          mkdir -p ci-data ci-state ci-config && chmod 777 ci-data ci-state
 
-          # Le modèle de config sert de config.py : ses credentials sont vides
-          # ou factices, donc Plex, le chatbot et Enedis restent inertes.
+          # Le modèle sert de config.yml (monté en dossier, comme le deployer) :
+          # ses secrets sont vides, donc Plex, le chatbot et l'envoi de modèles
+          # restent inertes.
+          cp config.example.yml ci-config/config.yml
           docker run -d --name smoke -p 8050:8050 \
-            -v "$PWD/config.example.py:/app/config.py:ro" \
+            -v "$PWD/ci-config:/app/config:ro" \
             -v "$PWD/ci-data:/app/data" \
+            -v "$PWD/ci-state:/app/state" \
             homeos-main-dashboard:ci
 
           for i in $(seq 1 30); do
@@ -149,21 +148,21 @@ jobs:
           fi
 
           # Le titre de la page contient la version et le nom du logement :
-          # sa présence prouve que config.py a bien été lu et le layout construit.
+          # sa présence prouve que config.yml a bien été lu et le layout construit.
           curl -s http://127.0.0.1:8050/ | grep -q 'HomeOS v' \
             || { echo "::error::page servie inattendue"; exit 1; }
           echo "✓ layout rendu"
 
           # Le layout complet (les 10 pages) est servi par /_dash-layout, Dash
           # rendant la page côté client. On y vérifie les éléments dont l'absence
-          # ne se verrait pas sur la page nue : navigation inter-dashboards et
+          # ne se verrait pas sur la page nue : services système et
           # badge d'état de la base, seul indicateur de collecte de la topbar.
           curl -s http://127.0.0.1:8050/_dash-layout > layout.json
-          for id in btn-open-broker btn-open-extended badge-database sys-services; do
+          for id in badge-database sys-services; do
             grep -q "$id" layout.json \
               || { echo "::error::élément $id absent du layout"; exit 1; }
           done
-          echo "✓ navigation et badges présents"
+          echo "✓ badge et services système présents"
 
           # gunicorn sert l'application : l'avertissement « development server »
           # de werkzeug ne doit jamais apparaître dans une image publiée.
@@ -182,13 +181,13 @@ jobs:
           docker rm -f smoke
 
       # Vérifie qu'aucune donnée personnelle n'a fuité dans l'image publiée :
-      # .dockerignore doit exclure config.py et le contenu de data/.
+      # .dockerignore doit exclure config.yml, config/, state/ et data/.
       - name: Vérifier l'absence de données personnelles
         run: |
           docker run --rm --entrypoint sh homeos-main-dashboard:ci \
-            -c 'test ! -f /app/config.py && test -z "$(ls -A /app/data 2>/dev/null)"' \
-            || { echo "::error::config.py ou des données sont embarqués dans l image"; exit 1; }
-          echo "✓ ni config.py ni données embarquées"
+            -c 'test ! -f /app/config.yml && test -z "$(ls -A /app/config /app/data /app/state/models 2>/dev/null)"' \
+            || { echo "::error::config.yml ou des données sont embarqués dans l image"; exit 1; }
+          echo "✓ ni config.yml ni données embarquées"
 
       - name: Construire et publier (multi-arch)
         uses: docker/build-push-action@v6

@@ -1,9 +1,12 @@
 # Données locales — montées en volume au runtime
 data/
+data
 models/
+state/
 
-# Config sensible — montée en volume au runtime
-config.py
+# Config sensible — montée en volume au runtime (dossier config/)
+config.yml
+config/
 
 # Artefacts Python
 __pycache__/

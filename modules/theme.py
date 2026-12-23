@@ -3,7 +3,7 @@ HomeOS — modules/theme.py
 Thème du dashboard principal : la charte graphique homeOS + les constantes propres à ce projet.
 
 Palette (CP), polices et helpers de style viennent de modules/homeos_theme.py, copie de
-la charte de référence SmartHome/[prod] homeos_theme posée par son sync.py : ne pas la
+la charte de référence homeOS/prod/homeos_theme posée par son sync.py : ne pas la
 modifier ici (tests/test_homeos_theme.py le refuse). Le reste du projet continue
 d'importer depuis modules.theme.
 """

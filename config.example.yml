@@ -1,0 +1,123 @@
+# main_dashboard — configuration (config.yml)
+# ══════════════════════════════════════════════════════════════
+# Réglages métier du dashboard principal, décrits par config.schema.json.
+# Dans homeOS, ce fichier vit dans services/main_dashboard/config/ et s'édite
+# depuis le portail (Installés → main_dashboard → Configuration).
+#
+# Les réglages de déploiement sont posés par le deployer en variables
+# d'environnement et PRIMENT sur ce fichier : HOMEOS_MQTT_HOST/_PORT (broker),
+# HOMEOS_PUBLIC_PORT (port annoncé), HOMEOS_PUBLIC_HOST, HOMEOS_PORTAL_URL.
+#
+# Toute clé absente reprend la valeur de ce modèle (qui sert de défauts).
+# Fichier absent : le dashboard démarre avec ces défauts et le signale.
+# Les données (capteurs, météo, réseau, NAS, Enedis) sont collectées par
+# data_broker dans data/cache.db : ce dashboard ne fait que les lire.
+# ══════════════════════════════════════════════════════════════
+
+home:
+  name: Mon logement            # barre du haut et titre de l'onglet
+
+# Position du logement : moteur de confort (soleil, météo d'inférence).
+# Doit correspondre à celle de data_broker.
+geo:
+  latitude: 48.8566
+  longitude: 2.3522
+  label: "Paris // EXT. 48°51'N 2°21'E"   # étiquette de la page Météo
+
+# Serveur de développement (python app.py). Dans homeOS, gunicorn écoute sur
+# 8050 dans le conteneur et HOMEOS_PUBLIC_PORT donne le port annoncé.
+server:
+  host: 0.0.0.0
+  port: 8050
+  debug: false
+
+# Rafraîchissements, en millisecondes.
+intervals_ms:
+  clock: 1000
+  sensors: 5000
+  system: 8000
+  weather: 600000
+  timers: 1000
+  chatbot: 2000
+
+# Plex (onglet Musique). Jeton vide = onglet désactivé (panneau d'aide).
+plex:
+  host: ""
+  port: 32400
+  token: ""                     # Préférences Plex → Réseau (secret)
+  server_name: ""               # nom du serveur tel qu'il apparaît dans Plex
+  home_user: ""                 # utilisateur Plex Home ; vide = jeton admin direct
+
+# Énergie (onglet Énergie) : consommation Enedis collectée par data_broker.
+energy:
+  enabled: false                # true si data_broker collecte Enedis
+  price_kwh: 0.20               # € TTC, pour l'affichage en euros
+
+# Synology Chat (chatbot). Webhook vide = onglet Chatbot désactivé.
+synology_chat:
+  webhook_url: ""               # Intégrations → Webhooks entrants (secret)
+  token: ""                     # Intégrations → Bots, bot sortant (secret) ;
+                                # vide = /webhook/chat refuse tout
+
+chatbot:
+  api_url: "http://chatbot:8000"   # service LangGraph
+
+# Seuils d'alerte des capteurs.
+alerts:
+  temp_min: 16.0                # °C
+  temp_max: 27.0
+  hygro_min: 40                 # % d'hygrométrie
+  hygro_max: 55
+  humi_min: 20                  # % d'humidité du sol des plantes
+  humi_max: 70
+  plant_water_min: 20           # alerte d'arrosage en dessous
+  fridge: 6                     # °C, capteur « frigo-temp » ; null = pas d'alerte
+  freezer: -10                  # °C, capteur « congelateur-temp »
+
+# Moteur de confort (planification volets/fenêtres).
+comfort:
+  n_candidates: 500             # plannings évalués par calcul
+
+# Modèles ONNX du moteur de confort, envoyés par home_model (push_model.py)
+# sur POST /api/models. Jeton vide = réception désactivée (404).
+models:
+  push_token: ""                # secret ; même valeur que HOMEOS_MODELS_TOKEN côté lab
+
+# Broker de l'annonce au portail (HOMEOS_MQTT_HOST / HOMEOS_MQTT_PORT priment).
+mqtt:
+  host: localhost
+  port: 1883
+  username: ""
+  password: ""                  # secret
+
+# Pièces et capteurs — doivent correspondre à data_broker.
+# Une pièce dont l'id commence par « ext- » est extérieure (pas d'onglet Confort).
+# Capteur : id, label, et facultatifs :
+#   default    valeur affichée avant la première mesure
+#   color      cyan, yellow, green, red, orange… (couleurs de la charte)
+#   source     matériel affiché sous la valeur
+#   home_slot  1 à 3 = carte de la page d'accueil, 0 = absent (défaut)
+#   kind       room (défaut) = ambiance de la pièce : graphes 24 h, ressenti ;
+#              furniture = meuble/appareil (frigo…) : affiché à part, et son
+#              appareil zigbee_devices porte "room": "<préfixe de l'id>"
+rooms:
+  - id: salon
+    name: Salon
+    color: cyan
+    sensors:
+      - {id: salon-temp, label: Température, default: "--°C", color: cyan, source: "SNZB-02P · Zigbee2MQTT", home_slot: 1}
+      - {id: salon-hygro, label: Hygrométrie, default: "-- %", color: yellow, source: "SNZB-02P · Zigbee2MQTT", home_slot: 2}
+  - id: cuisine
+    name: Cuisine
+    color: green
+    sensors:
+      - {id: cuisine-temp, label: Température, default: "--°C", color: green, source: "SNZB-02P · Zigbee2MQTT"}
+      - {id: frigo-temp, label: Frigo, default: "--°C", color: green, source: "SNZB-02LD · Zigbee2MQTT", kind: furniture}
+
+# Appareils Zigbee2MQTT (friendly_name) → pièce, meuble, plante ou fenêtre.
+# Doit correspondre à data_broker. Exemples :
+#   salon-capteur: {room: salon, type: snzb02p}
+#   frigo-z2m:     {room: frigo, type: snzb02ld}
+#   plante-salon:  {plant: plante-salon}
+#   fenetre-salon: {window: salon}
+zigbee_devices: {}

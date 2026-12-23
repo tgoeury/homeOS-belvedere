@@ -1,23 +1,29 @@
 # syntax=docker/dockerfile:1
 #
-# HomeOS main_dashboard — dashboard principal (lecture seule sur data/cache.db
-# pour les données collectées ; intégrations directes Plex/chatbot/confort/yt-dlp).
+# HomeOS main_dashboard — dashboard principal (lit data/cache.db, alimentée par
+# data_broker ; intégrations directes Plex/chatbot/confort/yt-dlp).
 # Multi-arch : linux/amd64 (PC Ubuntu 22) et linux/arm64 (RPi 3 avec OS 64-bit)
 #
 # Build image locale :
 #   docker build -t homeos-main-dashboard .
 #
-# Lancement :
+# Dans homeOS, le conteneur est installé par le store du portail et lancé par
+# homeos-deployer (fiche portal/app/catalog/main_dashboard.yml). À la main :
 #   docker run -d --name homeos-main-dashboard \
 #     -p 8050:8050 \
-#     -v $(pwd)/config.py:/app/config.py:ro \
-#     -v /home/pi/homeos-data:/app/data \
-#     -v $(pwd)/models:/app/models:ro \
+#     -v $(pwd)/config:/app/config:ro \
+#     -v /chemin/vers/data_broker/data:/app/data \
+#     -v $(pwd)/state:/app/state \
 #     homeos-main-dashboard
 #
-# IMPORTANT : le volume /app/data doit être LE MÊME répertoire hôte que celui
-# monté dans data_broker (et extended_dashboard) — c'est le seul moyen de
-# partager data/cache.db entre les trois conteneurs.
+#   /app/config/config.yml  réglages (modèle : config.example.yml) ; absent = défauts
+#   /app/data               LE MÊME dossier que le data/ de data_broker, EN ÉCRITURE :
+#                           presets de minuteurs et journal yt-dlp dans cache.db,
+#                           téléchargements dans downloads/ (envoyés au NAS par
+#                           file_transfer) ; cache.db est en WAL, un montage :ro
+#                           empêcherait SQLite de l'ouvrir sans ses -wal/-shm
+#   /app/state              état propre au dashboard : models/ (modèles ONNX reçus
+#                           par POST /api/models)
 
 FROM python:3.12-slim
 
@@ -51,10 +57,10 @@ RUN if [ "$YTDLP_VERSION" = "latest" ]; then \
 COPY . .
 
 # --- Utilisateur non-root ---
-# data/ et models/ sont créés ici pour le cas sans volume ;
-# quand les volumes sont montés, ces dirs sont remplacées à runtime.
+# data/, state/models/ et config/ sont créés ici pour le cas sans volume ;
+# quand les volumes sont montés, ces dossiers sont remplacés à runtime.
 RUN useradd --create-home appuser \
-    && mkdir -p data models \
+    && mkdir -p data state/models config \
     && chown -R appuser:appuser /app
 
 USER appuser

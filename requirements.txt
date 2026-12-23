@@ -13,6 +13,8 @@ plotly>=5.22
 requests>=2.31
 httpx>=0.27          # Client HTTP async (chatbot LangGraph API)
 psutil>=5.9        # métriques système (CPU, RAM, disque, température) — machine hôte de ce dashboard
+pyyaml>=6.0        # config.yml (homeos_config.py)
+jsonschema>=4.18   # validation de config.yml contre config.schema.json
 
 plexapi
 

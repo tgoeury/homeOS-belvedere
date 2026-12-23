@@ -43,9 +43,27 @@ import modules.callbacks  # noqa: F401 — enregistre les @callback
 server = app.server  # WSGI entry point pour gunicorn (app:server)
 
 
+# ── Profils homeOS : sélecteur du portail dans la page ───────────────────────
+# Ligne <script> servie par le portail (HOMEOS_PORTAL_URL) ; absente sans portail.
+# Profil courant dans un callback : modules.profiles.current_profile_id().
+
+from modules import profiles  # noqa: E402
+
+profiles.inject_picker(app)
+
+
+# ── Modèles ONNX du moteur de confort : POST /api/models ─────────────────────
+# Envoyés par le lab (home_model, push_model.py) avec le jeton models.push_token
+# de config.yml ; jeton vide = route désactivée. Cf. modules/model_store.py.
+
+from modules import model_store  # noqa: E402
+
+model_store.register(server, lambda: CFG.MODELS_PUSH_TOKEN)
+
+
 # ── Registre homeOS : /health + annonce au portail ───────────────────────────
-# Convention : cf. portal/README.md. Les replis MQTT viennent du config.py
-# partagé ; HOMEOS_MQTT_HOST (compose) prime s'il est défini.
+# Convention : cf. portal/README.md. Les replis MQTT viennent de config.yml
+# (section mqtt) ; HOMEOS_MQTT_HOST (compose) prime s'il est défini.
 
 @server.route("/health")
 def health():
@@ -93,10 +111,9 @@ threading.Thread(target=_prefetch, daemon=True, name="prefetch").start()
 
 @app.server.route('/webhook/chat', methods=['POST'])
 def receive_chat_webhook():
-    # getattr + garde sur le vide : SYNOLOGY_CHAT_TOKEN peut manquer d'un
-    # config.py (le webhook est optionnel). Sans cela, le premier message reçu
-    # levait AttributeError → HTTP 500. On refuse en bloc plutôt que d'accepter
-    # n'importe quelle requête quand aucun token n'est configuré.
+    # Garde sur le vide : synology_chat.token est facultatif (le webhook aussi).
+    # On refuse en bloc plutôt que d'accepter n'importe quelle requête quand
+    # aucun token n'est configuré.
     expected = getattr(CFG, "SYNOLOGY_CHAT_TOKEN", "")
     if not expected:
         logging.warning("[webhook] SYNOLOGY_CHAT_TOKEN non configuré — requête refusée")
@@ -186,29 +203,7 @@ app.clientside_callback(
     Input("min-expired-store", "data"),
 )
 
-# Boutons topbar "◂ DATA BROKER" / "EXTENDED DASHBOARD ▸" : l'URL est construite
-# côté client à partir du hostname utilisé pour accéder à main_dashboard —
-# nécessaire car ce même dashboard est généralement ouvert depuis plusieurs IP
-# du LAN. Une *_URL renseignée dans config.py prime sur le port.
-app.clientside_callback(
-    """
-    function(cfg) {
-        function href(target) {
-            if (!target) { return '#'; }
-            if (target.url) { return target.url; }
-            return window.location.protocol + '//' + window.location.hostname + ':' + target.port + '/';
-        }
-        if (!cfg) { return ['#', '#']; }
-        return [href(cfg.broker), href(cfg.extended)];
-    }
-    """,
-    Output("btn-open-broker", "href"),
-    Output("btn-open-extended", "href"),
-    Input("links-cfg", "data"),
-)
-
 if __name__ == "__main__":
-    # Le config.py est partagé par les trois services HomeOS : chacun lit SON port.
     # app.run() = serveur de développement werkzeug (d'où son avertissement au
     # démarrage). En production, servir `app:server` avec gunicorn — cf. README.
     logging.info("HomeOS main_dashboard démarrage — http://%s:%s", DASH_HOST, MAIN_DASHBOARD_PORT)

@@ -6,7 +6,7 @@
    boutons, liens, scrollbar, animations, alias --cyan/--bg2…) est dans
    assets/00-homeos-tokens.css et assets/00-homeos-base.css, avec
    assets/fonts/ et modules/homeos_theme.py : copies de la charte de
-   référence SmartHome/[prod] homeos_theme, posées par son sync.py.
+   référence homeOS/prod/homeos_theme, posées par son sync.py.
    Ne pas les modifier ici. Dash charge les fichiers 00-* avant celui-ci.
    ============================================================ */
 

@@ -1,13 +1,15 @@
 # ── Configuration locale — NE JAMAIS COMMITER ────────────────────────────────
-# config.py contient des secrets (token Plex, token Enedis, webhook Synology)
-# et des données personnelles (coordonnées GPS du logement, PDL, IP du LAN).
-# Le modèle publiable est config.example.py.
-config.py
+# config.yml contient des secrets (token Plex, webhook Synology, jeton d'envoi
+# des modèles) et des données personnelles (coordonnées GPS, IP du LAN).
+# Le modèle publiable est config.example.yml ; config.py est le CHARGEUR (versionné).
+config.yml
+config/
 
 # ── Données et modèles (montés en volume au runtime) ─────────────────────────
 data/
 data
 models/
+state/
 *.db
 *.db-shm
 *.db-wal
