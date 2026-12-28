@@ -132,41 +132,44 @@ def receive_chat_webhook():
 
 from dash import Output, Input
 
-app.clientside_callback(
-    """
-    function(n) {
-        function fmt(s) {
-            s = Math.floor(s);
-            return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+# Barre du lecteur, chaque seconde. Sans Plex, la page Musique est un panneau d'aide
+# sans ces éléments : le navigateur signalait une erreur à chaque tick.
+if CFG.PLEX_TOKEN:
+    app.clientside_callback(
+        """
+        function(n) {
+            function fmt(s) {
+                s = Math.floor(s);
+                return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+            }
+            var fill = {height: '100%', background: 'var(--hos-cyan)', transition: 'width .3s ease'};
+            var audio = document.getElementById('mu-audio');
+            var prog, pos, dur, btn;
+            var hasAudio = audio && !isNaN(audio.duration) && audio.duration > 0;
+            if (hasAudio) {
+                var pct = audio.currentTime / audio.duration * 100;
+                btn  = audio.paused ? '▶' : '⏸';
+                prog = Object.assign({}, fill, {width: pct + '%'});
+                pos  = fmt(audio.currentTime);
+                dur  = fmt(audio.duration);
+            } else {
+                prog = Object.assign({}, fill, {width: '0%'});
+                pos = '0:00'; dur = '0:00'; btn = '▶';
+            }
+            /* Retourne les 4 valeurs pour l'onglet Musique ET les 4 miroirs pour l'Accueil */
+            return [prog, pos, dur, btn, prog, pos, dur, btn];
         }
-        var fill = {height: '100%', background: '#00e5ff', transition: 'width .3s ease'};
-        var audio = document.getElementById('mu-audio');
-        var prog, pos, dur, btn;
-        var hasAudio = audio && !isNaN(audio.duration) && audio.duration > 0;
-        if (hasAudio) {
-            var pct = audio.currentTime / audio.duration * 100;
-            btn  = audio.paused ? '▶' : '⏸';
-            prog = Object.assign({}, fill, {width: pct + '%'});
-            pos  = fmt(audio.currentTime);
-            dur  = fmt(audio.duration);
-        } else {
-            prog = Object.assign({}, fill, {width: '0%'});
-            pos = '0:00'; dur = '0:00'; btn = '▶';
-        }
-        /* Retourne les 4 valeurs pour l'onglet Musique ET les 4 miroirs pour l'Accueil */
-        return [prog, pos, dur, btn, prog, pos, dur, btn];
-    }
-    """,
-    Output("mu-prog-fill",      "style"),
-    Output("mu-pos",            "children"),
-    Output("mu-dur",            "children"),
-    Output("btn-play",          "children"),
-    Output("home-mu-prog-fill", "style"),
-    Output("home-mu-pos",       "children"),
-    Output("home-mu-dur",       "children"),
-    Output("home-btn-play",     "children"),
-    Input("interval-clock",    "n_intervals"),
-)
+        """,
+        Output("mu-prog-fill",      "style"),
+        Output("mu-pos",            "children"),
+        Output("mu-dur",            "children"),
+        Output("btn-play",          "children"),
+        Output("home-mu-prog-fill", "style"),
+        Output("home-mu-pos",       "children"),
+        Output("home-mu-dur",       "children"),
+        Output("home-btn-play",     "children"),
+        Input("interval-clock",    "n_intervals"),
+    )
 
 app.clientside_callback(
     """

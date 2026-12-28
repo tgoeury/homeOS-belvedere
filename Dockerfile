@@ -34,9 +34,6 @@ WORKDIR /app
 
 # --- Dépendances système ---
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    # Bindings VLC requis par python-vlc (ytdlp_service)
-    libvlc5 \
-    libvlc-dev \
     # Conversion audio yt-dlp (webm → mp3/flac/…)
     ffmpeg \
     && rm -rf /var/lib/apt/lists/*
@@ -69,7 +66,8 @@ EXPOSE 8050
 
 # /health : convention du portail homeOS (cf. portal/README.md). Pas de curl
 # dans l'image slim : la sonde passe par Python.
+# Sonde en bash : lancer un interpréteur Python toutes les 30 s coûtait ~40 fois plus de CPU.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=4)" || exit 1
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8050 && printf "GET /health HTTP/1.0\r\n\r\n" >&3 && read -r -t 4 _ c _ <&3 && [ "$c" = 200 ]' || exit 1
 
 CMD ["gunicorn", "app:server", "-b", "0.0.0.0:8050", "-w", "1", "--timeout", "300"]

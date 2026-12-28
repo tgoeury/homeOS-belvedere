@@ -18,6 +18,7 @@ from modules.homeos_theme import (
     FONT_HUD,
     FONT_MONO,
     SERIES_COLORS,
+    alpha,
     badge_dot_style,
     card_style,
     label_style,
@@ -28,7 +29,7 @@ from modules.homeos_theme import PLOTLY_THEME as _PLOTLY_CHARTE
 
 __all__ = [
     "CP", "CUT_LG", "CUT_MD", "CUT_SM", "FONT_HUD", "FONT_MONO", "PLOTLY_THEME",
-    "SERIES_COLORS", "WORLDMAP_HEIGHT", "badge_dot_style", "card_style", "label_style",
+    "SERIES_COLORS", "WORLDMAP_HEIGHT", "alpha", "badge_dot_style", "card_style", "label_style",
     "section_title_style", "value_style",
 ]
 

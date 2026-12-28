@@ -29,14 +29,14 @@ import random
 import zipfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
-import httpx
-from dash import callback, dcc, Output, Input, State, html, no_update, ctx, ALL
+import requests
+from dash import callback, clientside_callback, dcc, Output, Input, State, html, no_update, ctx, ALL
 from dash.exceptions import PreventUpdate
 
 logger = logging.getLogger(__name__)
 
 from modules.theme import (
-    CP, FONT_MONO, FONT_HUD, PLOTLY_THEME, WORLDMAP_HEIGHT, badge_dot_style,
+    CP, FONT_MONO, FONT_HUD, PLOTLY_THEME, WORLDMAP_HEIGHT, alpha, badge_dot_style,
 )
 from modules.sysinfo import (
     get_resources, get_system_uptime,
@@ -101,7 +101,7 @@ def _sensor_scope(room_id: str, sid: str) -> str:
 
 
 
-DAYS_FR =["LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"]
+DAYS_FR = ["LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"]
 WMO_ICO = {0:"☀",1:"🌤",2:"⛅",3:"☁",45:"🌫",51:"🌦",61:"🌧",63:"🌧",65:"🌧",80:"🌦",95:"⛈"}
 
 def _pad(n: int) -> str:
@@ -174,30 +174,40 @@ def _humi_color(val: float) -> str:
 
 # ── Horloge ───────────────────────────────────────────────────────────────────
 
-@callback(
+# Horloge, date et uptime machine (topbar, footer, page Système) : calculés par le
+# navigateur. Un callback serveur à 1 Hz coûtait 86 400 requêtes par jour et par
+# onglet ouvert. Seule la date de démarrage de l'OS vient du serveur (boot-ts,
+# rafraîchi par update_badges : l'horloge d'un RPi peut sauter après le démarrage).
+clientside_callback(
+    """
+    function(_n, boot) {
+        const pad = (n) => String(n).padStart(2, '0');
+        const now = new Date();
+        const hms = (h, m, s) => pad(h) + ':' + pad(m) + ':' + pad(s);
+        const days = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM'];
+        let up = '--:--:--';
+        if (boot) {
+            const s = Math.max(0, Math.floor(now.getTime() / 1000 - boot));
+            const d = Math.floor(s / 86400);
+            up = (d ? d + 'j ' : '') +
+                 hms(Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60);
+        }
+        return [
+            hms(now.getHours(), now.getMinutes(), now.getSeconds()),
+            days[now.getDay()] + ' ' + pad(now.getDate()) + '/' + pad(now.getMonth() + 1) +
+                '/' + now.getFullYear(),
+            'UPTIME ' + up, up, 'UPTIME  ' + up,
+        ];
+    }
+    """,
     Output("topbar-clock",   "children"),
     Output("topbar-date",    "children"),
     Output("footer-uptime",  "children"),
     Output("sys-uptime",     "children"),
     Output("sys-uptime-res", "children"),
     Input("interval-clock",  "n_intervals"),
+    Input("boot-ts",         "data"),
 )
-def update_clock(_n):
-    """
-    Déclenché toutes les secondes. Met à jour :
-      - l'horloge et la date dans le topbar
-      - les deux affichages d'uptime machine (footer + carte Ressources système)
-    L'uptime affiché est celui de l'OS (depuis le dernier boot), via get_system_uptime().
-    """
-    now   = datetime.now()
-    clock = f"{_pad(now.hour)}:{_pad(now.minute)}:{_pad(now.second)}"
-    date_ = f"{DAYS_FR[now.weekday()]} {_pad(now.day)}/{_pad(now.month)}/{now.year}"
-    up    = get_system_uptime()
-    ud    = up // 86400
-    uh, um, us = (up % 86400) // 3600, (up % 3600) // 60, up % 60
-    uptime_str = f"{ud}j {_pad(uh)}:{_pad(um)}:{_pad(us)}" if ud else f"{_pad(uh)}:{_pad(um)}:{_pad(us)}"
-    footer_str = f"UPTIME {uptime_str}"
-    return clock, date_, footer_str, uptime_str, f"UPTIME  {uptime_str}"
 
 
 # ── Navigation + surbrillance ─────────────────────────────────────────────────
@@ -296,7 +306,15 @@ _plant_outputs_col = [Output(pid, "style")          for pid, *_ in _plant_list]
 
 _PLANT_CACHE_MAX_AGE = 24 * 3600  # Durée maximale de rétention en cache DB (24h)
 
-@callback(
+
+def _callback_if(enabled, *args):
+    """@callback, ou rien si la config ne déclare aucun capteur de ce type : Dash
+    répondrait 500 à chaque tick pour un callback sans Output."""
+    return callback(*args) if enabled else (lambda func: func)
+
+
+@_callback_if(
+    _plant_list,
     *_plant_outputs_val,
     *_plant_outputs_bar,
     *_plant_outputs_col,
@@ -349,7 +367,8 @@ def update_plants(_n, active_page):
 _window_outputs_val = [Output(sid, "children") for sid, *_ in _window_list]
 _window_outputs_col = [Output(sid, "style")    for sid, *_ in _window_list]
 
-@callback(
+@_callback_if(
+    _window_list,
     *_window_outputs_val,
     *_window_outputs_col,
     Input("interval-main", "n_intervals"),
@@ -433,7 +452,7 @@ def update_zigbee_discovery(_n, active_page):
         return html.Div(
             "// AUCUNE DONNÉE ZIGBEE EN BASE — vérifier data_broker (MQTT/Mosquitto) //",
             style={"color": CP["red"], "fontFamily": FONT_MONO, "fontSize": "13px",
-                   "letterSpacing": "2px", "textAlign": "center", "padding": "12px"},
+                   "letterSpacing": "calc(2px * var(--hos-tracking))", "textAlign": "center", "padding": "12px"},
         )
 
     color = CP["green"] if mqtt_state == db_status.UP else CP["orange"]
@@ -441,7 +460,7 @@ def update_zigbee_discovery(_n, active_page):
         f"// {active}/{total} appareil(s) configuré(s) actif(s) — "
         "détail des appareils non mappés : mini-dashboard data_broker //",
         style={"color": color, "fontFamily": FONT_MONO, "fontSize": "13px",
-               "letterSpacing": "2px", "textAlign": "center", "padding": "12px"},
+               "letterSpacing": "calc(2px * var(--hos-tracking))", "textAlign": "center", "padding": "12px"},
     )
 
 
@@ -467,22 +486,35 @@ def _remaining_color(remaining: int, total: int) -> str:
     return CP["cyan"]
 
 
+# Cadence du suivi des minuteurs quand il n'y en a aucun.
+_TIMERS_IDLE_MS = max(5_000, CFG.INTERVAL_MINUTEURS_MS + 1)
+
+
 @callback(
     Output("min-list",          "children"),
     Output("min-modal-overlay", "style"),
     Output("min-modal-names",   "children"),
     Output("min-expired-store", "data"),
+    Output("interval-minuteurs", "interval"),
     Input("interval-minuteurs", "n_intervals"),
     Input("min-action-store",   "data"),
+    State("interval-minuteurs", "interval"),
 )
-def update_timer_list(_n, _store):
+def update_timer_list(_n, _store, interval):
     """
-    Déclenché toutes les secondes (et après action utilisateur).
+    Déclenché toutes les secondes tant qu'un minuteur existe (et après action
+    utilisateur), toutes les _TIMERS_IDLE_MS sinon : ce tick lent suffit à voir
+    apparaître un minuteur lancé depuis un autre écran.
     Met à jour uniquement la liste des timers actifs et le modal.
     Les presets ne sont PAS re-rendus ici pour éviter de déclencher
     spurieusement handle_timer_actions via les boutons pattern-matching.
     """
     timers  = timer_service.tick_and_get()
+    wanted  = CFG.INTERVAL_MINUTEURS_MS if timers else _TIMERS_IDLE_MS
+    # Rien à afficher et déjà au ralenti : réponse vide. Le premier affichage et le
+    # passage à zéro minuteur arrivent, eux, avec l'intervalle rapide.
+    if not timers and interval == wanted:
+        raise PreventUpdate
     expired = [t for t in timers if t["expired"]]
     active  = [t for t in timers if not t["expired"]]
 
@@ -493,7 +525,7 @@ def update_timer_list(_n, _store):
             style={
                 "textAlign": "center", "padding": "24px",
                 "color": CP["text_dim"], "fontFamily": FONT_MONO,
-                "fontSize": "14px", "letterSpacing": "3px",
+                "fontSize": "14px", "letterSpacing": "calc(3px * var(--hos-tracking))",
             },
         )
     else:
@@ -522,7 +554,8 @@ def update_timer_list(_n, _store):
         html.Div(t["name"], style={"marginBottom": "4px"}) for t in expired
     ]) if expired else ""
 
-    return list_children, modal_style, modal_names, expired_ids
+    return (list_children, modal_style, modal_names, expired_ids,
+            wanted if wanted != interval else no_update)
 
 
 @callback(
@@ -545,11 +578,11 @@ def update_presets_display(_store):
             html.Div(p["label"], style={
                 "fontSize": "20px", "fontWeight": "700",
                 "color": CP["yellow"], "fontFamily": FONT_MONO,
-                "letterSpacing": "1px",
+                "letterSpacing": "calc(1px * var(--hos-tracking))",
             }),
             html.Div(uses_label, style={
                 "fontSize": "11px", "color": CP["text_dim"],
-                "fontFamily": FONT_MONO, "letterSpacing": "1px",
+                "fontFamily": FONT_MONO, "letterSpacing": "calc(1px * var(--hos-tracking))",
                 "marginTop": "4px",
             }),
         ], id={"type": "min-preset", "id": p["id"]},
@@ -647,7 +680,7 @@ def _cmp(label: str, val: float | None, max_val: float, color: str, unit: str) -
     return html.Div([
         label_span,
         html.Div(html.Div(style={"height": "100%", "width": f"{pct}%", "background": color}),
-                 style={"flex": "1", "height": "7px", "background": "rgba(255,255,255,0.05)"}),
+                 style={"flex": "1", "height": "7px", "background": "color-mix(in srgb, var(--hos-text) 5%, transparent)"}),
         html.Span(f"{val}{unit}", style={"fontSize": "14px", "color": CP["cyan"],
                                          "fontFamily": FONT_MONO, "minWidth": "54px", "textAlign": "right"}),
     ], style=_CMP_ROW_STYLE)
@@ -665,21 +698,21 @@ def _render_meteo(w: dict) -> tuple:
         fc.append(html.Div([
             html.Div("AUJ" if is_today else DAYS_FR[dt.weekday()], style={
                 "fontSize": "13px",
-                "color": "rgba(255,230,0,0.8)" if is_today else "rgba(0,229,255,0.4)",
-                "fontFamily": FONT_MONO, "letterSpacing": "1px",
+                "color": "color-mix(in srgb, var(--hos-yellow) 80%, var(--hos-faint, transparent))" if is_today else "color-mix(in srgb, var(--hos-cyan) 40%, var(--hos-faint, transparent))",
+                "fontFamily": FONT_MONO, "letterSpacing": "calc(1px * var(--hos-tracking))",
             }),
             html.Div(icon, style={"fontSize": "24px", "margin": "4px 0"}),
             html.Div(f"{d['temp_max']:.0f}°", style={
                 "fontSize": "18px", "fontWeight": "700",
-                "color": "#ff6b6b", "fontFamily": FONT_HUD,
+                "color": "var(--hos-coral)", "fontFamily": FONT_HUD,
             }),
             html.Div(f"{d['temp_min']:.0f}°", style={
-                "fontSize": "15px", "color": "rgba(0,229,255,0.45)", "fontFamily": FONT_HUD,
+                "fontSize": "15px", "color": "color-mix(in srgb, var(--hos-cyan) 45%, var(--hos-faint, transparent))", "fontFamily": FONT_HUD,
             }),
         ], style={
-            "background": "#060810",
-            "border": "1px solid rgba(0,229,255,0.1)",
-            "borderTop": f"1px solid {'#ffe600' if is_today else 'rgba(0,229,255,0.1)'}",
+            "background": "var(--hos-bg0)",
+            "border": "1px solid color-mix(in srgb, var(--hos-cyan) 10%, transparent)",
+            "borderTop": f"1px solid {'var(--hos-yellow)' if is_today else 'color-mix(in srgb, var(--hos-cyan) 10%, transparent)'}",
             "padding": "8px 4px", "textAlign": "center",
         }))
 
@@ -692,7 +725,7 @@ def _render_meteo(w: dict) -> tuple:
         "type": "scatter",
         "x": [t[11:16] for t in times], "y": temps, "mode": "lines",
         "line": {"color": CP["cyan"], "width": 2},
-        "fill": "tozeroy", "fillcolor": "rgba(0,229,255,0.05)",
+        "fill": "tozeroy", "fillcolor": "color-mix(in srgb, var(--hos-cyan) 5%, transparent)",
         "hovertemplate": "%{x} → %{y:.1f}°C<extra></extra>",
     }] if (times and temps) else []
     fig = {"data": fig_data, "layout": {**PLOTLY_THEME, "height": 160}}
@@ -702,9 +735,9 @@ def _render_meteo(w: dict) -> tuple:
     _h_entry = data_cache.read("sensor.salon.humidity")
     compare = [
         _cmp("Temp. int.",  _t_entry["value"] if _t_entry else None, 40,  CP["cyan"],   "°C"),
-        _cmp("Temp. ext.",  w["temperature"],                        40,  "#ff6b6b",    "°C"),
+        _cmp("Temp. ext.",  w["temperature"],                        40,  "var(--hos-coral)",    "°C"),
         _cmp("Hygro int.",  _h_entry["value"] if _h_entry else None, 100, CP["yellow"], " %"),
-        _cmp("Hygro ext.",  w["humidity"],   100, "rgba(255,230,0,0.5)", " %"),
+        _cmp("Hygro ext.",  w["humidity"],   100, "color-mix(in srgb, var(--hos-yellow) 50%, transparent)", " %"),
     ]
 
     return (
@@ -747,14 +780,8 @@ def update_meteo(_n):
 def _db_history(room_id: str, field: str, hours: float = 24) -> list[tuple]:
     """Charge `hours` d'historique depuis data/cache.db, retourne [(datetime, float)]."""
     cutoff = (datetime.now() - timedelta(hours=hours)).timestamp()
-    rows   = data_cache.read_history(f"sensor_{room_id}_{field}", since_ts=cutoff)
-    result = []
-    for r in rows:
-        try:
-            result.append((datetime.fromtimestamp(r["ts"]), float(r["value"])))
-        except (ValueError, TypeError):
-            continue
-    return result
+    return [(datetime.fromtimestamp(ts), value) for ts, value in
+            data_cache.read_series(f"sensor_{room_id}_{field}", since_ts=cutoff)]
 
 
 def _field_from_sid(sid: str) -> str:
@@ -886,8 +913,9 @@ _TREND_SERIES = sorted({
     *_sensor_room_outputs,
     *_ressentie_outputs,
     Input("interval-main", "n_intervals"),
+    Input("active-page-store", "data"),
 )
-def update_sensors(_n):
+def update_sensors(_n, active_page):
     """
     Met à jour toutes les cartes capteurs (température, humidité, luminosité) toutes les 5 s,
     lues depuis data/cache.db (alimentée par data_broker) ; affiche '--' si absente.
@@ -895,6 +923,8 @@ def update_sensors(_n):
     (moyenne de la dernière heure — voir update_sensor_graphs pour les graphes 24h,
     rafraîchis séparément toutes les 60 s, un historique 24h ne changeant pas visiblement en 5 s).
     """
+    if active_page not in ("accueil", "capteurs"):
+        raise PreventUpdate
     # Pré-chargement de l'historique 1h pour toutes les pièces, uniquement pour les flèches
     # de tendance (évite de requêter SQLite deux fois par pièce).
     _hist: dict[tuple[str, str], list[tuple]] = {
@@ -1047,7 +1077,7 @@ def update_sensor_graphs(_n, active_page):
 
 # Marques de base communes à tous les sliders (positions fixes)
 _CONFORT_BASE_MARKS = {t: {"label": f"{t}°", "style": {"fontSize": "11px",
-                            "color": "rgba(200,232,239,0.4)"}}
+                            "color": "color-mix(in srgb, var(--hos-text) 40%, var(--hos-faint, transparent))"}}
                         for t in range(4, 31, 2)}
 
 
@@ -1090,7 +1120,7 @@ def _start_confort_inference(_n):
     loading = html.Div(
         "// INFÉRENCE EN COURS…",
         style={"fontFamily": FONT_MONO, "fontSize": "13px",
-               "color": CP["yellow"], "letterSpacing": "2px"},
+               "color": CP["yellow"], "letterSpacing": "calc(2px * var(--hos-tracking))"},
     )
     return loading, _n
 
@@ -1141,17 +1171,17 @@ def _persist_confort_ranges(*ranges):
 _TAG_STYLE_BASE = {
     "position": "absolute", "bottom": "6px", "right": "8px",
     "fontSize": "10px", "fontFamily": FONT_MONO,
-    "letterSpacing": "2px", "padding": "1px 6px",
+    "letterSpacing": "calc(2px * var(--hos-tracking))", "padding": "1px 6px",
 }
 _TAG_STYLE = {
     **_TAG_STYLE_BASE,
     "color": CP["yellow"],
-    "border": f"1px solid {CP['yellow']}66",
+    "border": f"1px solid {alpha(CP['yellow'], 40)}",
 }
 _TAG_STYLE_RED = {
     **_TAG_STYLE_BASE,
     "color": CP["red"],
-    "border": f"1px solid {CP['red']}66",
+    "border": f"1px solid {alpha(CP['red'], 40)}",
 }
 _TAG_HIDDEN = {"display": "none"}
 
@@ -1196,7 +1226,7 @@ def _hline_shape(y: float) -> dict:
     """Réplique la shape produite par fig.add_hline (ligne horizontale pleine largeur)."""
     return {"type": "line", "xref": "x domain", "yref": "y",
             "x0": 0, "x1": 1, "y0": y, "y1": y,
-            "line": {"color": "rgba(255,255,255,0.3)", "dash": "dot"}}
+            "line": {"color": "color-mix(in srgb, var(--hos-text) 30%, transparent)", "dash": "dot"}}
 
 
 def _hline_annot(y: float, text: str) -> dict:
@@ -1220,11 +1250,11 @@ def _enedis_bar_figure(x: list, y: list, colors: list, unit_label: str,
         **PLOTLY_THEME,
         "bargap": bargap,
         "margin": {"l": 40, "r": 10, "t": 10, "b": 50},
-        "xaxis":  {**PLOTLY_THEME["xaxis"], "gridcolor": "rgba(255,255,255,0.04)",
+        "xaxis":  {**PLOTLY_THEME["xaxis"], "gridcolor": "color-mix(in srgb, var(--hos-text) 4%, transparent)",
                    **(xaxis_extra or {})},
         "yaxis":  {**PLOTLY_THEME["yaxis"],
                    "title": unit_label, "ticksuffix": "",
-                   "gridcolor": "rgba(255,255,255,0.06)"},
+                   "gridcolor": "color-mix(in srgb, var(--hos-text) 6%, transparent)"},
     }
     if p75 is not None:
         layout["shapes"]      = [_hline_shape(p75)]
@@ -1237,7 +1267,7 @@ def _enedis_bar_figure(x: list, y: list, colors: list, unit_label: str,
 
 
 # Mémo de la série Enedis, invalidé par l'horodatage de sa dernière ligne.
-# La page Énergie se rafraîchit toutes les 5 s alors que data_broker n'écrit
+# La page Énergie se rafraîchit toutes les 60 s alors que data_broker n'écrit
 # qu'un point par jour : sans mémo, les ~1 100 lignes étaient relues, converties
 # en dates et retriées à chaque tick. Le contrôle d'invalidation est une requête
 # indexée sur une seule ligne (cf. DataCache.newest_history_ts).
@@ -1282,7 +1312,7 @@ def _enedis_history_rows() -> list[dict]:
     Output("energie-unit-btn",       "children"),
     Output("energie-status",         "children"),
     Output("energie-graph-monthly",  "figure"),
-    Input("interval-main",           "n_intervals"),
+    Input("interval-graphs",         "n_intervals"),   # 60 s : un point par jour suffit
     Input("energie-unit-btn",        "n_clicks"),
     Input("active-page-store",       "data"),
 )
@@ -1353,7 +1383,7 @@ def update_energie(_n, n_clicks, active_page):
     else:
         p75 = 0.0
 
-    colors = [CP["red"] if v >= p75 else "#00b4d8" for v in values]
+    colors = [CP["red"] if v >= p75 else "var(--hos-blue)" for v in values]
 
     fig = _enedis_bar_figure(
         dates, values, colors, unit_label,
@@ -1402,7 +1432,7 @@ def update_energie(_n, n_clicks, active_page):
         elif v > p75_mo:
             mo_colors.append(CP["red"])
         else:
-            mo_colors.append("#00b4d8")
+            mo_colors.append("var(--hos-blue)")
 
     fig_monthly = _enedis_bar_figure(
         mo_labels, mo_values, mo_colors, unit_label,
@@ -1484,11 +1514,11 @@ def _database_row() -> tuple[str, str, str]:
 _ML_STATIC_HEADER = [
     html.Div([
         html.Span("MODÈLE", style={"fontSize": "12px", "color": CP["text_dim"],
-                                    "fontFamily": FONT_MONO, "letterSpacing": "2px"}),
+                                    "fontFamily": FONT_MONO, "letterSpacing": "calc(2px * var(--hos-tracking))"}),
         html.Span(anomaly_engine.MODEL_NAME, style={"fontSize": "14px", "color": CP["cyan"],
                                                      "fontFamily": FONT_MONO}),
     ], style={"display": "flex", "justifyContent": "space-between",
-              "borderBottom": "1px solid rgba(0,229,255,0.08)", "paddingBottom": "8px",
+              "borderBottom": "1px solid color-mix(in srgb, var(--hos-cyan) 8%, transparent)", "paddingBottom": "8px",
               "marginBottom": "10px"}),
 
     html.Div("Ce que surveille le modèle :", style={
@@ -1535,14 +1565,14 @@ def _ml_footer(scores: list) -> html.Div:
         label, color = "EN ATTENTE DE DONNÉES", CP["text_dim"]
     return html.Div([
         html.Span("STATUT GLOBAL", style={"fontSize": "12px", "color": CP["text_dim"],
-                                           "fontFamily": FONT_MONO, "letterSpacing": "2px"}),
+                                           "fontFamily": FONT_MONO, "letterSpacing": "calc(2px * var(--hos-tracking))"}),
         html.Span(label, style={
             "fontSize": "13px", "color": color, "fontFamily": FONT_MONO,
-            "letterSpacing": "1px",
+            "letterSpacing": "calc(1px * var(--hos-tracking))",
         }),
     ], style={"display": "flex", "justifyContent": "space-between", "alignItems": "center",
               "marginTop": "10px", "paddingTop": "8px",
-              "borderTop": "1px solid rgba(0,229,255,0.08)"})
+              "borderTop": "1px solid color-mix(in srgb, var(--hos-cyan) 8%, transparent)"})
 
 
 @callback(
@@ -1559,13 +1589,19 @@ def _ml_footer(scores: list) -> html.Div:
     Output("sys-data-age", "children"),
     Output("sys-ml",       "children"),
     Input("interval-sys",  "n_intervals"),
+    Input("active-page-store", "data"),
 )
-def update_system(_n):
+def update_system(_n, active_page):
     """
+    Uniquement quand la page Système est affichée : ailleurs, ce callback chargeait
+    numpy et réentraînait les forêts d'anomalie toutes les 10 min pour rien.
+
     Met à jour la page Système : barres CPU/RAM/disque/temp, réseau, services actifs,
     fraîcheur de la base et ML.
-    Les sondes de services (systemctl, process, TCP) sont exécutées synchronement à chaque tick.
+    Les sondes de services (systemctl, process, TCP) sont servies depuis un cache (_SVC_PROBE_TTL).
     """
+    if active_page != "systeme":
+        raise PreventUpdate
     res = get_resources()
 
     cpu  = res["cpu_pct"]
@@ -1618,6 +1654,7 @@ def update_system(_n):
     _probed = _svc_probe_cache["data"]
 
     db_kind, db_state, db_age = _database_row()
+    comfort_status = comfort_engine.model_status()
 
     services_data = [
         ("database",  db_kind, db_state),
@@ -1630,30 +1667,28 @@ def update_system(_n):
          "ok"   if logic_engine.is_operational() else "warn",
          ml_mode.value.upper()),
         ("comfort-engine",
-         {"full": "ok", "limited": "limited", "none": "err"}[comfort_engine.model_status()],
-         comfort_engine.model_status().upper()),
+         {"full": "ok", "limited": "limited", "none": "err"}[comfort_status],
+         comfort_status.upper()),
     ]
     _svc_colors = {
-        "ok":       (CP["green"],  "rgba(57,255,20,0.3)",  "rgba(57,255,20,0.06)"),
-        "limited":  (CP["orange"], "rgba(255,107,53,0.3)", "rgba(255,107,53,0.06)"),
-        "outdated": (CP["orange"], "rgba(255,107,53,0.3)", "rgba(255,107,53,0.06)"),
-        "warn":     (CP["yellow"], "rgba(255,230,0,0.3)",  "rgba(255,230,0,0.06)"),
-        "err":      (CP["red"],    "rgba(255,7,58,0.3)",   "rgba(255,7,58,0.06)"),
+        "ok":       (CP["green"],  "color-mix(in srgb, var(--hos-green) 30%, transparent)",  "color-mix(in srgb, var(--hos-green) 6%, transparent)"),
+        "limited":  (CP["orange"], "color-mix(in srgb, var(--hos-orange) 30%, transparent)", "color-mix(in srgb, var(--hos-orange) 6%, transparent)"),
+        "outdated": (CP["orange"], "color-mix(in srgb, var(--hos-orange) 30%, transparent)", "color-mix(in srgb, var(--hos-orange) 6%, transparent)"),
+        "warn":     (CP["yellow"], "color-mix(in srgb, var(--hos-yellow) 30%, transparent)",  "color-mix(in srgb, var(--hos-yellow) 6%, transparent)"),
+        "err":      (CP["red"],    "color-mix(in srgb, var(--hos-red) 30%, transparent)",   "color-mix(in srgb, var(--hos-red) 6%, transparent)"),
     }
     services = html.Div([
         html.Div([
             html.Span(svc, style={"fontSize": "14px", "color": CP["text_dim"],
                                    "fontFamily": FONT_MONO}),
             html.Span(state, style={
-                "fontSize": "12px", "letterSpacing": "2px", "fontFamily": FONT_MONO,
+                "fontSize": "12px", "letterSpacing": "calc(2px * var(--hos-tracking))", "fontFamily": FONT_MONO,
                 "padding": "2px 8px", "border": "1px solid",
-                "color":        _svc_colors.get(kind, _svc_colors["warn"])[0],
-                "borderColor":  _svc_colors.get(kind, _svc_colors["warn"])[1],
-                "background":   _svc_colors.get(kind, _svc_colors["warn"])[2],
+                **dict(zip(("color", "borderColor", "background"), _svc_colors[kind])),
             }),
         ], style={"display": "flex", "justifyContent": "space-between",
                   "alignItems": "center", "padding": "5px 0",
-                  "borderBottom": "1px solid rgba(0,229,255,0.06)"})
+                  "borderBottom": "1px solid color-mix(in srgb, var(--hos-cyan) 6%, transparent)"})
         for svc, kind, state in services_data
     ])
 
@@ -1707,7 +1742,7 @@ def _build_anomaly_rows() -> tuple[list, list]:
 def _ml_placeholder(text: str) -> html.Div:
     return html.Div(text, style={
         "color": CP["text_dim"], "fontFamily": FONT_MONO,
-        "fontSize": "13px", "letterSpacing": "1px", "padding": "8px 0",
+        "fontSize": "13px", "letterSpacing": "calc(1px * var(--hos-tracking))", "padding": "8px 0",
     })
 
 
@@ -1733,14 +1768,14 @@ def _anomaly_row(label: str, score) -> html.Div:
         html.Span(label, style={"fontSize": "13px", "color": CP["text_dim"],
                                  "fontFamily": FONT_MONO, "minWidth": "130px"}),
         html.Div(html.Div(style={"height": "100%", "width": f"{pct}%", "background": color}),
-                 style={"flex": "1", "height": "5px", "background": "rgba(255,255,255,0.05)"}),
+                 style={"flex": "1", "height": "5px", "background": "color-mix(in srgb, var(--hos-text) 5%, transparent)"}),
         html.Span(f"{score.score:.2f}", style={
             "fontSize": "12px", "fontFamily": FONT_MONO,
             "color": color, "minWidth": "36px", "textAlign": "right",
         }),
         html.Span(score.status, style={
             "fontSize": "11px", "fontFamily": FONT_MONO, "color": color,
-            "minWidth": "88px", "textAlign": "right", "letterSpacing": "1px",
+            "minWidth": "88px", "textAlign": "right", "letterSpacing": "calc(1px * var(--hos-tracking))",
         }),
     ], title=score.detail,
        style={"display": "flex", "alignItems": "center", "gap": "10px", "marginBottom": "7px"})
@@ -1788,12 +1823,12 @@ _WORLDMAP_GEO = {
     "showframe":      False,
     "showcoastlines": False,
     "showland":       True,
-    "landcolor":      "#141828",
+    "landcolor":      "var(--hos-bg3)",
     "showocean":      True,
-    "oceancolor":     "#060810",
+    "oceancolor":     "var(--hos-bg0)",
     "showlakes":      False,
     "showcountries":  True,
-    "countrycolor":   "rgba(0,229,255,0.12)",
+    "countrycolor":   "color-mix(in srgb, var(--hos-cyan) 12%, transparent)",
     "projection":     {"type": "natural earth"},
     "bgcolor":        "rgba(0,0,0,0)",
 }
@@ -1801,7 +1836,7 @@ _WORLDMAP_LAYOUT = {
     **PLOTLY_THEME,
     "height": WORLDMAP_HEIGHT,
     "margin": {"l": 0, "r": 0, "t": 0, "b": 0},
-    "geo":    {**_WORLDMAP_GEO, "bgcolor": "rgba(0,0,0,0)"},
+    "geo":    _WORLDMAP_GEO,
 }
 
 
@@ -1832,13 +1867,13 @@ def _build_worldmap(countries: list) -> dict:
             "text": texts,
             "hovertemplate": "%{text}<extra></extra>",
             "colorscale": [
-                [0.0, "rgba(0,229,255,0.08)"],
-                [0.3, "rgba(0,229,255,0.35)"],
-                [0.7, "rgba(0,229,255,0.70)"],
-                [1.0, "#00e5ff"],
+                [0.0, "color-mix(in srgb, var(--hos-cyan) 8%, transparent)"],
+                [0.3, "color-mix(in srgb, var(--hos-cyan) 35%, transparent)"],
+                [0.7, "color-mix(in srgb, var(--hos-cyan) 70%, transparent)"],
+                [1.0, "var(--hos-cyan)"],
             ],
             "showscale": False,
-            "marker": {"line": {"color": "rgba(0,229,255,0.20)", "width": 0.5}},
+            "marker": {"line": {"color": "color-mix(in srgb, var(--hos-cyan) 20%, transparent)", "width": 0.5}},
             "zmin": 0,
             "zmax": max(vals),
         }],
@@ -1868,7 +1903,7 @@ def _nas_volume_row(vol: dict) -> html.Div:
         html.Div(
             html.Div(style={"height": "100%", "width": f"{pct}%", "background": color,
                             "transition": "width .7s cubic-bezier(.4,0,.2,1)"}),
-            style={"height": "5px", "background": "rgba(255,255,255,0.06)",
+            style={"height": "5px", "background": "color-mix(in srgb, var(--hos-text) 6%, transparent)",
                    "marginBottom": "4px"},
         ),
         html.Div(
@@ -1911,15 +1946,15 @@ def _nas_system_children(system: dict) -> list:
                 "fontFamily": FONT_MONO, "fontSize": "12px", "color": color,
             }),
         ], style={"display": "flex", "gap": "8px", "padding": "3px 0",
-                  "borderBottom": "1px solid rgba(255,255,255,0.04)"}))
+                  "borderBottom": "1px solid color-mix(in srgb, var(--hos-text) 4%, transparent)"}))
     return items
 
 
 _NAS_TAG_STYLE = {
     "position": "absolute", "bottom": "6px", "right": "8px",
     "fontSize": "10px", "fontFamily": FONT_MONO,
-    "color": CP["yellow"], "letterSpacing": "2px",
-    "border": f"1px solid {CP['yellow']}66", "padding": "1px 6px",
+    "color": CP["yellow"], "letterSpacing": "calc(2px * var(--hos-tracking))",
+    "border": f"1px solid {alpha(CP['yellow'], 40)}", "padding": "1px 6px",
 }
 _NAS_TAG_HIDDEN = {"display": "none"}
 
@@ -1953,7 +1988,7 @@ def update_reseau(_n, active_page):
     if devices:
         rows = []
         for i, d in enumerate(devices):
-            bg = "rgba(0,229,255,0.03)" if i % 2 == 0 else "transparent"
+            bg = "color-mix(in srgb, var(--hos-cyan) 3%, transparent)" if i % 2 == 0 else "transparent"
             rows.append(html.Div([
                 html.Span(d["ip"], style={
                     "fontFamily": FONT_MONO, "fontSize": "14px",
@@ -2020,9 +2055,11 @@ from modules.plex_client import plex_client  # noqa: E402 — import tardif pour
     Output("badge-database", "style"),
     Output("badge-plex",     "style"),
     Output("badge-confort",  "style"),
+    Output("boot-ts",        "data"),
     Input("interval-main", "n_intervals"),
+    State("boot-ts",         "data"),
 )
-def update_badges(_n):
+def update_badges(_n, boot_ts):
     # DATABASE : MQTT/capteurs/météo/DNS/Enedis ne sont plus sondés séparément —
     # data_broker les centralise dans data/cache.db et main_dashboard ne fait que
     # la lire. Le badge ne rapporte donc que l'accès à cette base : vert = connecté,
@@ -2040,10 +2077,14 @@ def update_badges(_n):
         comfort_engine.STATUS_NONE:    CP["red"],
     }[confort_status]
 
+    # Date de démarrage de l'OS, renvoyée seulement si elle a changé (l'arrondi à la
+    # seconde la fait osciller de ±1 s d'un appel à l'autre).
+    boot = int(time.time()) - get_system_uptime()
     return (
         badge_dot_style(database_color),
         badge_dot_style(plex_color),
         badge_dot_style(confort_color),
+        no_update if boot_ts and abs(boot - boot_ts) <= 2 else boot,
     )
 
 
@@ -2056,7 +2097,7 @@ def _art(thumb: str, size: int = 96) -> html.Div:
         )
     return html.Div(
         "♪",
-        style={"fontSize": f"{size // 3}px", "color": "rgba(0,229,255,0.2)"},
+        style={"fontSize": f"{size // 3}px", "color": "color-mix(in srgb, var(--hos-cyan) 20%, var(--hos-faint, transparent))"},
     )
 
 
@@ -2205,8 +2246,8 @@ def _no_result(msg="Aucun résultat."):
                                 "fontFamily": FONT_MONO, "padding": "10px 0"})
 
 
-_BACK_HIDDEN  = {"display": "none",  "fontSize": "13px", "letterSpacing": "2px", "marginBottom": "10px"}
-_BACK_VISIBLE = {"display": "block", "fontSize": "13px", "letterSpacing": "2px", "marginBottom": "10px"}
+_BACK_HIDDEN  = {"display": "none",  "fontSize": "13px", "letterSpacing": "calc(2px * var(--hos-tracking))", "marginBottom": "10px"}
+_BACK_VISIBLE = {"display": "block", "fontSize": "13px", "letterSpacing": "calc(2px * var(--hos-tracking))", "marginBottom": "10px"}
 
 
 def _render_nav_entry(entry: dict):
@@ -2549,13 +2590,13 @@ def toggle_clear_queue_visibility(queue):
 def _log_entry(ts: str, level: str, msg: str, color: str) -> html.Div:
     return html.Div([
         html.Span(f"[{ts}]", style={
-            "fontSize": "12px", "color": "rgba(200,232,239,0.3)",
+            "fontSize": "12px", "color": "color-mix(in srgb, var(--hos-text) 30%, var(--hos-faint, transparent))",
             "fontFamily": FONT_MONO, "minWidth": "72px",
         }),
         html.Span(level, style={
             "fontSize": "11px", "fontFamily": FONT_MONO, "color": color,
-            "letterSpacing": "2px", "padding": "1px 8px",
-            "border": f"1px solid {color}40", "background": f"{color}15",
+            "letterSpacing": "calc(2px * var(--hos-tracking))", "padding": "1px 8px",
+            "border": f"1px solid {alpha(color, 25)}", "background": alpha(color, 8),
             "minWidth": "64px", "textAlign": "center",
         }),
         html.Span(msg, style={
@@ -2669,7 +2710,7 @@ def update_home_status(_n, active_page):
                    else f"{int(age_s // 3600)}h{int((age_s % 3600) // 60):02d}")
         rows = []
         for i, d in enumerate(net_devices[:15]):
-            bg = "rgba(0,229,255,0.03)" if i % 2 == 0 else "transparent"
+            bg = "color-mix(in srgb, var(--hos-cyan) 3%, transparent)" if i % 2 == 0 else "transparent"
             rows.append(html.Div([
                 html.Span(d["ip"], style={
                     "fontFamily": FONT_MONO, "fontSize": "13px",
@@ -2705,7 +2746,7 @@ def _render_chat_messages(msgs: list) -> list:
         return [html.Div(
             "// EN ATTENTE DE MESSAGES — POSEZ UNE QUESTION A L'AGENT...",
             style={
-                "fontSize": "13px", "letterSpacing": "2px",
+                "fontSize": "13px", "letterSpacing": "calc(2px * var(--hos-tracking))",
                 "color": CP["text_dim"], "fontFamily": FONT_MONO,
                 "textAlign": "center", "marginTop": "32px",
             },
@@ -2772,7 +2813,7 @@ def fetch_agent_response(pending, messages):
         return no_update, no_update, no_update, no_update
     messages = messages or []
     try:
-        r = httpx.post(
+        r = requests.post(
             f"{CHATBOT_API_URL}/chat",
             json={"message": pending["text"], "session_id": pending["session_id"]},
             timeout=240.0,
@@ -2780,7 +2821,7 @@ def fetch_agent_response(pending, messages):
         r.raise_for_status()
         data = r.json()
         return data["session_id"], messages + [{"role": "bot", "text": data["response"]}], None, ""
-    except httpx.ConnectError:
+    except requests.ConnectionError:
         return no_update, messages, None, "// API INACCESSIBLE — uvicorn demarre ?"
     except Exception as e:
         return no_update, messages, None, f"// ERREUR : {e}"
@@ -2795,6 +2836,24 @@ def update_chat_display(messages):
     return _render_chat_messages(messages or [])
 
 
+# Résultat du dernier GET /health du chatbot : (date, joignable). L'intervalle du
+# badge est de 2 s ; chaque sonde peut bloquer 2 s quand l'hôte est éteint, et
+# gunicorn n'a qu'un worker : sans ce cache, tout le dashboard ralentissait.
+_CHATBOT_PROBE_TTL = 30.0
+_chatbot_probe: tuple[float, bool] = (0.0, False)
+
+
+def _chatbot_reachable() -> bool:
+    global _chatbot_probe
+    if time.time() - _chatbot_probe[0] >= _CHATBOT_PROBE_TTL:
+        try:
+            ok = requests.get(f"{CHATBOT_API_URL}/health", timeout=2.0).status_code == 200
+        except requests.RequestException:
+            ok = False
+        _chatbot_probe = (time.time(), ok)
+    return _chatbot_probe[1]
+
+
 @callback(
     Output("badge-chatbot", "style"),
     Output("badge-logic",   "style"),
@@ -2802,15 +2861,9 @@ def update_chat_display(messages):
 )
 def update_chatbot_badges(_n):
     """Badge CHATBOT : vert si GET /health répond 200. Badge LOGIC : état du logic_engine."""
-    try:
-        r = httpx.get(f"{CHATBOT_API_URL}/health", timeout=2.0)
-        chatbot_ok = r.status_code == 200
-    except Exception:
-        chatbot_ok = False
-
     logic_ok = logic_engine.is_operational()
     logic_col = CP["green"] if logic_ok else CP["yellow"] if logic_engine.get_mode() == LogicMode.FORWARD else CP["red"]
-    return badge_dot_style(CP["green"] if chatbot_ok else CP["red"]), badge_dot_style(logic_col)
+    return badge_dot_style(CP["green"] if _chatbot_reachable() else CP["red"]), badge_dot_style(logic_col)
 
 
 # ── Data dump — yt-dlp ────────────────────────────────────────────────────────

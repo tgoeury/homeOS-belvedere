@@ -12,8 +12,8 @@ Profils homeOS (sans mot de passe, à la Netflix) dans le dashboard principal.
     elles iront sous le scope "main_dashboard" (homeos_profiles.get_prefs /
     set_prefs).
 
-Le dashboard n'a qu'un thème (charte homeOS) : la préférence globale `theme`
-est ignorée (contrat minimal, cf. portal/README.md, section Profils).
+Thème (préférence globale `theme`) : appliqué dans le navigateur par
+assets/00-homeos-theme.js (charte homeOS) dès que le sélecteur donne le profil.
 """
 from __future__ import annotations
 

@@ -7,7 +7,7 @@ nom machine dynamique, navigation corrigée.
 from dash import html, dcc
 from modules.theme import (
     CP, FONT_MONO, FONT_HUD, card_style, label_style, value_style,
-    section_title_style, badge_dot_style, WORLDMAP_HEIGHT,
+    section_title_style, badge_dot_style, WORLDMAP_HEIGHT, alpha,
 )
 from modules.sysinfo import SYSTEM_LABEL, HOST_INFO
 from modules import timer_service
@@ -79,7 +79,7 @@ def _metric_card(label: str, value_id: str, default: str,
         html.Div(label, style=label_style()),
         html.Div(default, id=value_id, style=value_style(color=accent)),
         html.Div(unit, style={
-            "fontSize": "13px", "color": "rgba(0,229,255,0.35)",
+            "fontSize": "13px", "color": "color-mix(in srgb, var(--hos-cyan) 35%, var(--hos-faint, transparent))",
             "fontFamily": FONT_MONO, "marginTop": "4px",
         }),
         html.Div(id=f"{value_id}-outdated-tag", style={"display": "none"}),
@@ -106,7 +106,7 @@ def _bar_row(label: str, pct: int, color: str = CP["cyan"],
             "fontFamily": FONT_MONO, "minWidth": "80px",
         }),
         html.Div(bar_inner, style={
-            "flex": "1", "height": "6px", "background": "rgba(255,255,255,0.06)",
+            "flex": "1", "height": "6px", "background": "color-mix(in srgb, var(--hos-text) 6%, transparent)",
         }),
         val_el,
     ], style={"display": "flex", "alignItems": "center", "gap": "10px", "marginBottom": "12px"})
@@ -122,11 +122,11 @@ def _not_configured_panel(page_id: str, service_name: str, hint_lines: list[str]
                 html.Span(" — service non configuré", style={"color": CP["text_dim"]}),
             ], style={
                 "fontFamily": FONT_MONO, "fontSize": "15px",
-                "letterSpacing": "3px", "marginBottom": "24px",
+                "letterSpacing": "calc(3px * var(--hos-tracking))", "marginBottom": "24px",
             }),
             *[html.Div(line, style={
                 "fontFamily": FONT_MONO, "fontSize": "13px",
-                "color": CP["text_dim"], "letterSpacing": "1px",
+                "color": CP["text_dim"], "letterSpacing": "calc(1px * var(--hos-tracking))",
                 "marginBottom": "8px",
             }) for line in hint_lines],
         ], style={
@@ -152,13 +152,13 @@ def _topbar() -> html.Div:
                 html.Span("OS", style={"color": CP["yellow"]}),
             ], style={
                 "fontSize": "28px", "fontWeight": "700",
-                "letterSpacing": "4px", "color": CP["cyan"], "lineHeight": "1",
+                "letterSpacing": "calc(4px * var(--hos-tracking))", "color": CP["cyan"], "lineHeight": "1",
             }),
             html.Div(CFG.HOME_NAME.upper(), style={
-                "fontSize": "12px", "letterSpacing": "3px",
+                "fontSize": "12px", "letterSpacing": "calc(3px * var(--hos-tracking))",
                 "color": CP["text_dim"], "fontFamily": FONT_MONO, "marginTop": "3px",
             }),
-        ], style={"padding": "12px 20px", "borderRight": "1px solid rgba(0,229,255,0.1)",
+        ], style={"padding": "12px 20px", "borderRight": "1px solid color-mix(in srgb, var(--hos-cyan) 10%, transparent)",
                   "minWidth": "160px"}),
 
         # Badges statut
@@ -172,24 +172,24 @@ def _topbar() -> html.Div:
             _status_badge("LOGIC",   CP["red"], dot_id="badge-logic"),
             _status_badge("CONFORT", CP["red"], dot_id="badge-confort"),
         ], style={"flex": "1", "display": "flex", "alignItems": "center", "gap": "20px",
-                  "padding": "0 20px", "borderRight": "1px solid rgba(0,229,255,0.1)"}),
+                  "padding": "0 20px", "borderRight": "1px solid color-mix(in srgb, var(--hos-cyan) 10%, transparent)"}),
 
         # OS + Horloge
         html.Div([
             html.Div(id="topbar-clock", style={
                 "fontSize": "32px", "fontWeight": "700", "fontFamily": FONT_MONO,
-                "color": CP["yellow"], "letterSpacing": "3px", "lineHeight": "1",
+                "color": CP["yellow"], "letterSpacing": "calc(3px * var(--hos-tracking))", "lineHeight": "1",
             }),
             html.Div(id="topbar-date", style={
-                "fontSize": "12px", "letterSpacing": "2px",
+                "fontSize": "12px", "letterSpacing": "calc(2px * var(--hos-tracking))",
                 "color": CP["text_dim"], "fontFamily": FONT_MONO, "marginTop": "3px",
             }),
         ], style={"padding": "10px 20px", "textAlign": "right"}),
 
     ], style={
         "display": "flex", "alignItems": "stretch",
-        "borderBottom": "1px solid rgba(0,229,255,0.15)",
-        "background": "rgba(6,8,16,0.97)", "flexShrink": "0",
+        "borderBottom": "1px solid color-mix(in srgb, var(--hos-cyan) 15%, transparent)",
+        "background": "var(--hos-bar)", "flexShrink": "0",
     })
 
 
@@ -199,7 +199,7 @@ def _status_badge(label: str, color: str, dot_id: str = None) -> html.Div:
     return html.Div([
         html.Div(style=badge_dot_style(color), **dot_kwargs),
         html.Span(label, style={
-            "fontSize": "13px", "letterSpacing": "2px",
+            "fontSize": "13px", "letterSpacing": "calc(2px * var(--hos-tracking))",
             "fontFamily": FONT_MONO, "color": CP["text_dim"],
         }),
     ], style={"display": "flex", "alignItems": "center", "gap": "7px"})
@@ -238,15 +238,15 @@ def _nav() -> html.Div:
         ))
     return html.Div(buttons, style={
         "display": "flex", "alignItems": "stretch",
-        "borderBottom": "2px solid rgba(0,229,255,0.12)",
-        "background": "rgba(10,13,21,0.97)",
+        "borderBottom": "2px solid color-mix(in srgb, var(--hos-cyan) 12%, transparent)",
+        "background": "var(--hos-bar2)",
         "overflowX": "auto", "flexShrink": "0",
     })
 
 
 # ── Page Accueil ──────────────────────────────────────────────────────────────
 
-_CLIP_CARD = "polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)"
+_CLIP_CARD = "var(--hos-no-cut-lg, polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%))"
 
 
 def _build_landing_cards() -> list:
@@ -273,15 +273,15 @@ def _page_accueil() -> html.Div:
                 # Carte météo extérieure
                 html.Div([
                     html.Div(CFG.GEO_LABEL, style={
-                        "fontSize": "13px", "letterSpacing": "3px",
-                        "color": "rgba(255,230,0,0.6)", "fontFamily": FONT_MONO, "marginBottom": "4px",
+                        "fontSize": "13px", "letterSpacing": "calc(3px * var(--hos-tracking))",
+                        "color": "color-mix(in srgb, var(--hos-yellow) 60%, var(--hos-faint, transparent))", "fontFamily": FONT_MONO, "marginBottom": "4px",
                     }),
                     html.Div(id="home-temp-ext", style={
                         "fontSize": "64px", "fontWeight": "700",
                         "color": CP["cyan"], "fontFamily": FONT_HUD, "lineHeight": "1",
                     }),
                     html.Div(id="home-cond-ext", style={
-                        "fontSize": "16px", "color": CP["yellow"], "letterSpacing": "3px",
+                        "fontSize": "16px", "color": CP["yellow"], "letterSpacing": "calc(3px * var(--hos-tracking))",
                         "fontFamily": FONT_MONO, "margin": "4px 0 10px",
                     }),
                     html.Div([
@@ -295,7 +295,7 @@ def _page_accueil() -> html.Div:
                     "border": f"1px solid {CP['border']}",
                     "borderTop": f"2px solid {CP['cyan']}",
                     "padding": "14px 20px",
-                    "clipPath": "polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%)",
+                    "clipPath": "var(--hos-no-cut-lg, polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%))",
                 }),
 
                 # Barre lecteur (contrôles miroirs de l'onglet Musique)
@@ -342,7 +342,7 @@ def _mini_meta(label: str, id_: str | None, default: str = "--") -> html.Div:
     val = html.Span(id=id_, style={"fontSize": "16px", "color": CP["cyan"], "fontFamily": FONT_MONO}) \
           if id_ else html.Span(default, style={"fontSize": "16px", "color": CP["cyan"], "fontFamily": FONT_MONO})
     return html.Div([
-        html.Span(label, style={"fontSize": "11px", "letterSpacing": "2px",
+        html.Span(label, style={"fontSize": "11px", "letterSpacing": "calc(2px * var(--hos-tracking))",
                                  "color": CP["text_dim"], "fontFamily": FONT_MONO, "display": "block"}),
         val,
     ])
@@ -366,7 +366,7 @@ def _sensor_subsection(kind: str, room_id: str, accent: str,
     return html.Div([
         html.Button([
             html.Span(title, style={
-                "fontSize": "13px", "fontWeight": "600", "letterSpacing": "3px",
+                "fontSize": "13px", "fontWeight": "600", "letterSpacing": "calc(3px * var(--hos-tracking))",
                 "color": accent, "fontFamily": FONT_MONO,
             }),
             html.Span("▼", id=f"{kind}-arrow-{room_id}", style={
@@ -374,12 +374,12 @@ def _sensor_subsection(kind: str, room_id: str, accent: str,
                 "transition": "transform .2s",
             }),
             html.Span(f"// {n} {count_label}", style={
-                "fontSize": "11px", "letterSpacing": "2px", "color": CP["text_dim"],
+                "fontSize": "11px", "letterSpacing": "calc(2px * var(--hos-tracking))", "color": CP["text_dim"],
                 "fontFamily": FONT_MONO, "marginLeft": "12px",
             }),
         ], id=f"{kind}-toggle-{room_id}", n_clicks=0, style={
             "width": "100%", "background": "transparent",
-            "border": "none", "borderTop": f"1px solid {accent}33",
+            "border": "none", "borderTop": f"1px solid {alpha(accent, 20)}",
             "padding": "10px 18px", "textAlign": "left", "cursor": "pointer",
             "display": "flex", "alignItems": "center",
             "-webkit-tap-highlight-color": "transparent",
@@ -417,7 +417,7 @@ def _room_panel(room_id: str, room_name: str, accent: str, sensors: list) -> htm
     n_total = len(regular) + len(furniture) + len(windows) + len(plants)
 
     _card_extra = {"marginBottom": "8px",
-                   "clipPath": "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)"}
+                   "clipPath": "var(--hos-no-cut-lg, polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%))"}
     _has_hygro = any(s[0].endswith("-hygro") for s in regular)
     sensor_cards = []
     for sid, lbl, dflt, col, unit in regular:  # regular est déjà un 5-tuple (options écartées)
@@ -460,7 +460,7 @@ def _room_panel(room_id: str, room_name: str, accent: str, sensors: list) -> htm
     return html.Div([
         html.Button([
             html.Span(room_name.upper(), style={
-                "fontSize": "18px", "fontWeight": "700", "letterSpacing": "4px",
+                "fontSize": "18px", "fontWeight": "700", "letterSpacing": "calc(4px * var(--hos-tracking))",
                 "color": accent, "fontFamily": FONT_HUD,
             }),
             html.Span("▼", id=f"room-arrow-{room_id}", style={
@@ -468,12 +468,12 @@ def _room_panel(room_id: str, room_name: str, accent: str, sensors: list) -> htm
                 "transition": "transform .2s",
             }),
             html.Span(f"// {n_total} capteur(s)", style={
-                "fontSize": "12px", "letterSpacing": "2px", "color": CP["text_dim"],
+                "fontSize": "12px", "letterSpacing": "calc(2px * var(--hos-tracking))", "color": CP["text_dim"],
                 "fontFamily": FONT_MONO, "marginLeft": "16px",
             }),
         ], id=f"room-toggle-{room_id}", n_clicks=0, style={
             "width": "100%", "background": "transparent",
-            "border": "none", "borderBottom": f"1px solid {accent}44",
+            "border": "none", "borderBottom": f"1px solid {alpha(accent, 27)}",
             "padding": "14px 18px", "textAlign": "left", "cursor": "pointer",
             "display": "flex", "alignItems": "center",
             "-webkit-tap-highlight-color": "transparent",
@@ -485,7 +485,7 @@ def _room_panel(room_id: str, room_name: str, accent: str, sensors: list) -> htm
         ),
     ], style={
         "background": CP["bg2"],
-        "border": "1px solid rgba(0,229,255,0.1)",
+        "border": "1px solid color-mix(in srgb, var(--hos-cyan) 10%, transparent)",
         "borderLeft": f"3px solid {accent}",
         "marginBottom": "10px",
     })
@@ -548,26 +548,26 @@ def _plant_card(plant_id: str, name: str, default: str, accent: str) -> html.Div
                        "background": accent,
                        "transition": "width .7s cubic-bezier(.4,0,.2,1)"},
             ),
-            style={"height": "5px", "background": "rgba(255,255,255,0.06)", "marginTop": "8px"},
+            style={"height": "5px", "background": "color-mix(in srgb, var(--hos-text) 6%, transparent)", "marginTop": "8px"},
         ),
         html.Div([
             html.Span(f"{CFG.ALERT_HUMI_MIN}%", style={
-                "fontSize": "11px", "color": "rgba(255,255,255,0.2)",
+                "fontSize": "11px", "color": "color-mix(in srgb, var(--hos-text) 20%, var(--hos-faint, transparent))",
                 "fontFamily": FONT_MONO,
             }),
             html.Span(f"{CFG.ALERT_HUMI_MAX}%", style={
-                "fontSize": "11px", "color": "rgba(255,255,255,0.2)",
+                "fontSize": "11px", "color": "color-mix(in srgb, var(--hos-text) 20%, var(--hos-faint, transparent))",
                 "fontFamily": FONT_MONO,
             }),
         ], style={"display": "flex", "justifyContent": "space-between", "marginTop": "3px"}),
         html.Div("SGS01Z · Zigbee2MQTT", style={
-            "fontSize": "11px", "color": "rgba(0,229,255,0.3)",
+            "fontSize": "11px", "color": "color-mix(in srgb, var(--hos-cyan) 30%, var(--hos-faint, transparent))",
             "fontFamily": FONT_MONO, "marginTop": "4px",
         }),
         html.Div(id=f"{plant_id}-outdated-tag", style={"display": "none"}),
     ], style=card_style(accent=accent, extra={
         "marginBottom": "8px",
-        "clipPath": "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)",
+        "clipPath": "var(--hos-no-cut-lg, polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%))",
         "position": "relative",
     }))
 
@@ -581,12 +581,12 @@ def _window_card(window_id: str, name: str, accent: str) -> html.Div:
         html.Div(name, style=label_style()),
         html.Div("--", id=window_id, style=value_style(size="26px", color=accent)),
         html.Div("SNZB-04 · Zigbee2MQTT", style={
-            "fontSize": "11px", "color": "rgba(0,229,255,0.3)",
+            "fontSize": "11px", "color": "color-mix(in srgb, var(--hos-cyan) 30%, var(--hos-faint, transparent))",
             "fontFamily": FONT_MONO, "marginTop": "4px",
         }),
     ], style=card_style(accent=accent, extra={
         "marginBottom": "8px",
-        "clipPath": "polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)",
+        "clipPath": "var(--hos-no-cut-lg, polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%))",
     }))
 
 
@@ -614,7 +614,7 @@ def _page_meteo() -> html.Div:
             html.Div("ACQUISITION SIGNAL MÉTÉO...", id="m-loading", style={
                 "textAlign": "center", "padding": "24px",
                 "fontFamily": FONT_MONO, "fontSize": "14px",
-                "color": CP["text_dim"], "letterSpacing": "3px",
+                "color": CP["text_dim"], "letterSpacing": "calc(3px * var(--hos-tracking))",
             }),
             dcc.Graph(id="m-graph", config={"displayModeBar": False},
                       style={"height": "180px", "display": "none"}),
@@ -646,7 +646,7 @@ def _player_card(prefix: str = "", art_size: int = 96, show_queue: bool = False)
         "border": f"1px solid {CP['border']}",
         "display": "flex", "alignItems": "center", "justifyContent": "center",
         "overflow": "hidden",
-        "clipPath": "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))",
+        "clipPath": "var(--hos-no-cut, polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px)))",
     }
     title_size = "20px" if art_size >= 96 else "16px"
     info_children = [
@@ -662,7 +662,7 @@ def _player_card(prefix: str = "", art_size: int = 96, show_queue: bool = False)
     # L'album n'est affiché que dans le lecteur plein format (onglet Musique)
     if not prefix:
         info_children.append(html.Div(id="mu-album", children="", style={
-            "fontSize": "11px", "color": "rgba(0,229,255,0.35)",
+            "fontSize": "11px", "color": "color-mix(in srgb, var(--hos-cyan) 35%, var(--hos-faint, transparent))",
             "fontFamily": FONT_MONO,
         }))
     info_children += [
@@ -670,7 +670,7 @@ def _player_card(prefix: str = "", art_size: int = 96, show_queue: bool = False)
             html.Div(id=f"{pfx}mu-prog-fill",
                      style={"height": "100%", "width": "0%",
                             "background": CP["cyan"], "transition": "width .3s ease"}),
-            style={"height": "4px", "background": "rgba(255,255,255,0.08)", "marginTop": "12px"},
+            style={"height": "4px", "background": "color-mix(in srgb, var(--hos-text) 8%, transparent)", "marginTop": "12px"},
         ),
         html.Div([
             html.Span("0:00", id=f"{pfx}mu-pos"),
@@ -693,7 +693,7 @@ def _player_card(prefix: str = "", art_size: int = 96, show_queue: bool = False)
     ]
     row = html.Div([
         html.Div(
-            html.Div("♪", style={"fontSize": f"{art_size // 3}px", "color": "rgba(0,229,255,0.2)"}),
+            html.Div("♪", style={"fontSize": f"{art_size // 3}px", "color": "color-mix(in srgb, var(--hos-cyan) 20%, var(--hos-faint, transparent))"}),
             id=f"{pfx}mu-art",
             style=art_wrap,
         ),
@@ -710,13 +710,14 @@ def _player_card(prefix: str = "", art_size: int = 96, show_queue: bool = False)
     return html.Div(card_children, style={
         "background": CP["bg2"], "border": f"1px solid {CP['border']}",
         "borderLeft": f"3px solid {CP['cyan']}", "padding": "16px",
+        "borderRadius": "var(--hos-radius-md)",
     })
 
 
 def _ytdlp_section() -> html.Div:
     """Section téléchargement audio yt-dlp intégrée à l'onglet Musique."""
     _input_style = {
-        "background": "rgba(0,229,255,0.05)",
+        "background": "color-mix(in srgb, var(--hos-cyan) 5%, transparent)",
         "border":     f"1px solid {CP['border']}",
         "color":      CP["text"],
         "fontFamily": FONT_MONO,
@@ -749,7 +750,7 @@ def _ytdlp_section() -> html.Div:
                 id="dl-start",
                 n_clicks=0,
                 className="ctrl-btn ctrl-btn--play",
-                style={"fontSize": "12px", "letterSpacing": "2px", "flexShrink": "0"},
+                style={"fontSize": "12px", "letterSpacing": "calc(2px * var(--hos-tracking))", "flexShrink": "0"},
             ),
         ], style={"display": "flex", "gap": "8px", "alignItems": "center",
                   "marginBottom": "12px"}),
@@ -760,10 +761,10 @@ def _ytdlp_section() -> html.Div:
                 html.Span("Chapitres :", style=label_style()),
                 html.Button("PAS DE CHAPITRES", id="dl-no-chapters", n_clicks=0,
                             className="ctrl-btn ctrl-btn--play",
-                            style={"fontSize": "11px", "letterSpacing": "1px"}),
+                            style={"fontSize": "11px", "letterSpacing": "calc(1px * var(--hos-tracking))"}),
                 html.Button("CHAPITRES", id="dl-chapters", n_clicks=0,
                             className="ctrl-btn",
-                            style={"fontSize": "11px", "letterSpacing": "1px"}),
+                            style={"fontSize": "11px", "letterSpacing": "calc(1px * var(--hos-tracking))"}),
             ], style={"display": "flex", "alignItems": "center", "gap": "6px"}),
 
             html.Div([
@@ -783,13 +784,13 @@ def _ytdlp_section() -> html.Div:
                 html.Span("Format :", style=label_style()),
                 html.Button("MP3", id="dl-fmt-mp3", n_clicks=0,
                             className="ctrl-btn ctrl-btn--play",
-                            style={"fontSize": "11px", "letterSpacing": "1px"}),
+                            style={"fontSize": "11px", "letterSpacing": "calc(1px * var(--hos-tracking))"}),
                 html.Button("FLAC", id="dl-fmt-flac", n_clicks=0,
                             className="ctrl-btn",
-                            style={"fontSize": "11px", "letterSpacing": "1px"}),
+                            style={"fontSize": "11px", "letterSpacing": "calc(1px * var(--hos-tracking))"}),
                 html.Button("MP4", id="dl-fmt-mp4", n_clicks=0,
                             className="ctrl-btn",
-                            style={"fontSize": "11px", "letterSpacing": "1px"}),
+                            style={"fontSize": "11px", "letterSpacing": "calc(1px * var(--hos-tracking))"}),
             ], style={"display": "flex", "alignItems": "center", "gap": "6px"}),
         ], style={"display": "flex", "gap": "24px", "alignItems": "center",
                   "flexWrap": "wrap", "marginBottom": "14px"}),
@@ -802,12 +803,12 @@ def _ytdlp_section() -> html.Div:
                                 "background": CP["cyan"],
                                 "transition": "width .3s ease"}),
                 style={"height": "6px",
-                       "background": "rgba(255,255,255,0.06)",
+                       "background": "color-mix(in srgb, var(--hos-text) 6%, transparent)",
                        "marginBottom": "6px"},
             ),
             html.Div("Initialisation…", id="dl-bar-label", style={
                 "fontSize": "12px", "color": CP["text_dim"],
-                "fontFamily": FONT_MONO, "letterSpacing": "1px",
+                "fontFamily": FONT_MONO, "letterSpacing": "calc(1px * var(--hos-tracking))",
             }),
         ], id="dl-progress-wrap",
            style={"display": "none", "marginBottom": "14px"}),
@@ -817,7 +818,7 @@ def _ytdlp_section() -> html.Div:
             html.Div([
                 html.Span("// ", style={"color": CP["yellow"]}),
                 html.Span("Tags ID3", style={
-                    "color": CP["text_dim"], "letterSpacing": "2px",
+                    "color": CP["text_dim"], "letterSpacing": "calc(2px * var(--hos-tracking))",
                 }),
             ], style={"fontFamily": FONT_MONO, "fontSize": "13px",
                       "marginBottom": "12px"}),
@@ -867,7 +868,7 @@ def _ytdlp_section() -> html.Div:
                     inputStyle={"accentColor": CP["cyan"], "cursor": "pointer"},
                     labelStyle={
                         "fontFamily": FONT_MONO, "fontSize": "12px",
-                        "color": CP["cyan"], "letterSpacing": "1px", "cursor": "pointer",
+                        "color": CP["cyan"], "letterSpacing": "calc(1px * var(--hos-tracking))", "cursor": "pointer",
                     },
                 ),
             ], style={"marginBottom": "10px"}),
@@ -875,10 +876,10 @@ def _ytdlp_section() -> html.Div:
             html.Div([
                 html.Button("■  ANNULER", id="dl-cancel", n_clicks=0,
                             className="ctrl-btn",
-                            style={"fontSize": "12px", "letterSpacing": "2px"}),
+                            style={"fontSize": "12px", "letterSpacing": "calc(2px * var(--hos-tracking))"}),
                 html.Button("✓  ENREGISTRER", id="dl-ok", n_clicks=0,
                             className="ctrl-btn ctrl-btn--play",
-                            style={"fontSize": "12px", "letterSpacing": "2px"}),
+                            style={"fontSize": "12px", "letterSpacing": "calc(2px * var(--hos-tracking))"}),
             ], style={"display": "flex", "gap": "10px",
                       "justifyContent": "flex-end", "marginTop": "12px"}),
         ], id="dl-id3-wrap", style={"display": "none"}),
@@ -932,14 +933,14 @@ def _page_musique() -> html.Div:
                     style={"flex": "1"},
                 ),
                 html.Button("OK", id="mu-search-btn", n_clicks=0, className="ctrl-btn",
-                            style={"fontSize": "13px", "letterSpacing": "2px"}),
+                            style={"fontSize": "13px", "letterSpacing": "calc(2px * var(--hos-tracking))"}),
             ], style={"display": "flex", "gap": "8px", "alignItems": "center",
                       "marginBottom": "10px"}),
             html.Button(
                 "← Retour", id="mu-back-btn", n_clicks=0,
                 className="ctrl-btn",
                 style={"display": "none", "fontSize": "13px",
-                       "letterSpacing": "2px", "marginBottom": "10px"},
+                       "letterSpacing": "calc(2px * var(--hos-tracking))", "marginBottom": "10px"},
             ),
             html.Div(id="mu-search-results"),
         ], style=card_style(accent=CP["yellow"])),
@@ -997,12 +998,12 @@ def _page_minuteurs() -> html.Div:
                 }),
                 html.Div("// MINUTEUR TERMINÉ //", style={
                     "fontSize": "18px", "fontWeight": "700",
-                    "color": CP["yellow"], "letterSpacing": "4px",
+                    "color": CP["yellow"], "letterSpacing": "calc(4px * var(--hos-tracking))",
                     "fontFamily": FONT_HUD, "marginBottom": "16px",
                 }),
                 html.Div(id="min-modal-names", style={
                     "fontSize": "20px", "color": CP["cyan"],
-                    "fontFamily": FONT_MONO, "letterSpacing": "2px",
+                    "fontFamily": FONT_MONO, "letterSpacing": "calc(2px * var(--hos-tracking))",
                     "marginBottom": "28px",
                 }),
                 html.Button(
@@ -1011,8 +1012,8 @@ def _page_minuteurs() -> html.Div:
                     n_clicks=0,
                     className="ctrl-btn ctrl-btn--play",
                     style={
-                        "fontSize": "15px", "letterSpacing": "3px",
-                        "background": CP["red"], "color": CP["bg0"],
+                        "fontSize": "15px", "letterSpacing": "calc(3px * var(--hos-tracking))",
+                        "background": CP["red"], "color": CP["on_accent"],
                         "border": f"1px solid {CP['red']}",
                         "padding": "12px 28px",
                     },
@@ -1067,7 +1068,7 @@ def _page_minuteurs() -> html.Div:
                     id="min-start-btn",
                     n_clicks=0,
                     className="ctrl-btn ctrl-btn--play",
-                    style={"fontSize": "14px", "letterSpacing": "3px"},
+                    style={"fontSize": "14px", "letterSpacing": "calc(3px * var(--hos-tracking))"},
                 ),
             ], style={
                 "display": "flex", "gap": "10px",
@@ -1113,7 +1114,7 @@ def _page_confort() -> html.Div:
     room_cards = [
         html.Div([
             html.Div(room_name.upper(), style={
-                "fontSize": "16px", "fontWeight": "700", "letterSpacing": "4px",
+                "fontSize": "16px", "fontWeight": "700", "letterSpacing": "calc(4px * var(--hos-tracking))",
                 "color": accent, "fontFamily": FONT_HUD, "marginBottom": "18px",
             }),
             html.Div("Plage de confort", style=label_style()),
@@ -1140,7 +1141,7 @@ def _page_confort() -> html.Div:
                 _sec_title("Optimisation du confort"),
                 html.Button("CALCULER", id="confort-calc-btn", n_clicks=0,
                              className="ctrl-btn ctrl-btn--play",
-                             style={"fontSize": "14px", "letterSpacing": "3px"}),
+                             style={"fontSize": "14px", "letterSpacing": "calc(3px * var(--hos-tracking))"}),
             ], style={"display": "flex", "justifyContent": "space-between",
                       "alignItems": "center"}),
             html.Div(
@@ -1203,7 +1204,7 @@ def _page_energie() -> html.Div:
                 _sec_title("Consommation électrique"),
                 html.Div(id="energie-status", style={
                     "fontFamily": FONT_MONO, "fontSize": "12px",
-                    "color": CP["text_dim"], "letterSpacing": "1px",
+                    "color": CP["text_dim"], "letterSpacing": "calc(1px * var(--hos-tracking))",
                 }),
             ]),
             html.Button(
@@ -1211,7 +1212,7 @@ def _page_energie() -> html.Div:
                 id="energie-unit-btn",
                 n_clicks=0,
                 className="ctrl-btn",
-                style={"fontSize": "13px", "letterSpacing": "2px"},
+                style={"fontSize": "13px", "letterSpacing": "calc(2px * var(--hos-tracking))"},
             ),
         ], style={
             "display": "flex", "justifyContent": "space-between",
@@ -1321,7 +1322,7 @@ def _page_systeme() -> html.Div:
             html.Span("Machine : ", style={"color": CP["text_dim"]}),
             html.Span(host_label, style={"color": CP["cyan"]}),
         ], style={
-            "fontSize": "15px", "letterSpacing": "3px", "fontFamily": FONT_MONO,
+            "fontSize": "15px", "letterSpacing": "calc(3px * var(--hos-tracking))", "fontFamily": FONT_MONO,
             "marginBottom": "14px",
         }),
 
@@ -1396,14 +1397,14 @@ def _page_chatbot() -> html.Div:
                 html.Span(" // ", style={"color": CP["yellow"]}),
                 html.Span("Agent HomeOS", style={"color": CP["cyan"]}),
             ], style={
-                "fontSize": "15px", "letterSpacing": "3px",
+                "fontSize": "15px", "letterSpacing": "calc(3px * var(--hos-tracking))",
                 "fontFamily": FONT_MONO,
             }),
             html.Button([
                 html.Span("⟳ "),
                 "EFFACER",
             ], id="chat-clear-btn", className="ctrl-btn", style={
-                "fontSize": "13px", "letterSpacing": "2px",
+                "fontSize": "13px", "letterSpacing": "calc(2px * var(--hos-tracking))",
                 "color": CP["text_dim"],
             }),
         ], style={
@@ -1415,7 +1416,7 @@ def _page_chatbot() -> html.Div:
         # Statut API (erreurs de connexion)
         html.Div(id="agent-status", style={
             "fontFamily": FONT_MONO, "fontSize": "12px",
-            "color": CP["red"], "letterSpacing": "1px",
+            "color": CP["red"], "letterSpacing": "calc(1px * var(--hos-tracking))",
             "marginBottom": "8px", "minHeight": "16px",
             "flexShrink": "0",
         }),
@@ -1469,6 +1470,7 @@ def build_layout() -> html.Div:
         html.Div(className="scanlines"),
 
         dcc.Store(id="active-page-store", data="accueil"),
+        dcc.Store(id="boot-ts"),   # démarrage de l'OS (epoch), pour l'uptime côté navigateur
 
         html.Div([
             _topbar(),
@@ -1491,18 +1493,18 @@ def build_layout() -> html.Div:
             html.Div([
                 html.Span(
                     f"HOMEOS v{APP_VERSION} // {SYSTEM_LABEL.upper()}",
-                    style={"fontSize": "12px", "letterSpacing": "2px",
-                           "color": "rgba(0,229,255,0.25)", "fontFamily": FONT_MONO},
+                    style={"fontSize": "12px", "letterSpacing": "calc(2px * var(--hos-tracking))",
+                           "color": "color-mix(in srgb, var(--hos-cyan) 25%, var(--hos-faint, transparent))", "fontFamily": FONT_MONO},
                 ),
                 html.Div([
                     html.Span(id="footer-uptime", style={
-                        "fontSize": "12px", "letterSpacing": "2px",
-                        "color": "rgba(0,229,255,0.25)", "fontFamily": FONT_MONO,
+                        "fontSize": "12px", "letterSpacing": "calc(2px * var(--hos-tracking))",
+                        "color": "color-mix(in srgb, var(--hos-cyan) 25%, var(--hos-faint, transparent))", "fontFamily": FONT_MONO,
                     }),
                 ], style={"display": "flex", "gap": "16px"}),
             ], style={
-                "borderTop": "1px solid rgba(0,229,255,0.1)",
-                "background": "rgba(6,8,16,0.97)",
+                "borderTop": "1px solid color-mix(in srgb, var(--hos-cyan) 10%, transparent)",
+                "background": "var(--hos-bar)",
                 "padding": "8px 18px", "display": "flex",
                 "justifyContent": "space-between", "alignItems": "center",
                 "flexShrink": "0",
@@ -1511,7 +1513,7 @@ def build_layout() -> html.Div:
                   "flexDirection": "column", "height": "100%"}),
 
     ], style={
-        "background": CP["bg0"], "color": CP["text"],
+        "background": "transparent", "color": CP["text"],
         "fontFamily": FONT_HUD, "minHeight": "100vh",
         "position": "relative", "overflow": "hidden",
     })

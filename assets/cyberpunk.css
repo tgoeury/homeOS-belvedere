@@ -7,7 +7,8 @@
    assets/00-homeos-tokens.css et assets/00-homeos-base.css, avec
    assets/fonts/ et modules/homeos_theme.py : copies de la charte de
    référence homeOS/prod/homeos_theme, posées par son sync.py.
-   Ne pas les modifier ici. Dash charge les fichiers 00-* avant celui-ci.
+   Ne pas les modifier ici. Couleurs, formes et espacements : toujours par jetons
+   (--hos-…), pour suivre le thème du profil (00-homeos-themes.css). Dash charge les fichiers 00-* avant celui-ci.
    ============================================================ */
 
 /* ── Listes (ML, logs) ───────────────────────────────────────── */
@@ -24,7 +25,7 @@ ul { margin: 0; }
   outline: none;
   min-height: 44px;
   width: 100%;
-  clip-path: polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));
+  clip-path: var(--hos-cut-sm); border-radius: var(--hos-radius-sm);
   transition: border-color .15s;
 }
 .plex-search-input:focus       { border-color: var(--cyan); }
@@ -57,7 +58,7 @@ ul { margin: 0; }
   height: 150px;
   object-fit: cover;
   display: block;
-  clip-path: polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
+  clip-path: var(--hos-cut-md); border-radius: var(--hos-radius-md);
 }
 .plex-card-img--placeholder {
   background: var(--bg3);
@@ -71,7 +72,7 @@ ul { margin: 0; }
   font-size: 18px;
   font-family: var(--mono);
   color: var(--text-dim);
-  letter-spacing: 1px;
+  letter-spacing: calc(1px * var(--hos-tracking));
   margin-top: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -80,8 +81,8 @@ ul { margin: 0; }
 .plex-card-sub {
   font-size: 16px;
   font-family: var(--mono);
-  color: rgba(200,232,239,0.25);
-  letter-spacing: 1px;
+  color: color-mix(in srgb, var(--hos-text) 25%, var(--hos-faint, transparent));
+  letter-spacing: calc(1px * var(--hos-tracking));
   margin-top: 2px;
 }
 
@@ -95,7 +96,7 @@ ul { margin: 0; }
   border-radius: 2px;
 }
 .plex-track-row:last-child { border-bottom: none; }
-.plex-track-row:hover      { background: rgba(0,229,255,0.05); }
+.plex-track-row:hover      { background: color-mix(in srgb, var(--hos-cyan) 5%, transparent); }
 .plex-track-info {
   display: flex;
   align-items: center;
@@ -111,7 +112,7 @@ ul { margin: 0; }
 }
 .plex-action-btn {
   background: transparent;
-  border: 1px solid rgba(0,229,255,0.2);
+  border: 1px solid color-mix(in srgb, var(--hos-cyan) 20%, transparent);
   color: var(--cyan);
   font-size: 18px;
   padding: 6px 12px;
@@ -127,7 +128,7 @@ ul { margin: 0; }
   height: 80px;
   object-fit: cover;
   flex-shrink: 0;
-  clip-path: polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));
+  clip-path: var(--hos-cut-sm); border-radius: var(--hos-radius-sm);
 }
 .plex-track-thumb--placeholder {
   background: var(--bg3);
@@ -153,7 +154,7 @@ ul { margin: 0; }
   height: 80px;
   object-fit: cover;
   display: block;
-  clip-path: polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));
+  clip-path: var(--hos-cut-sm); border-radius: var(--hos-radius-sm);
 }
 .plex-mini-placeholder {
   background: var(--bg3);
@@ -195,22 +196,22 @@ ul { margin: 0; }
 }
 .chat-bubble--user {
   align-self: flex-end;
-  background: rgba(255,230,0,0.07);
-  border: 1px solid rgba(255,230,0,0.30);
+  background: color-mix(in srgb, var(--hos-yellow) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hos-yellow) 30%, transparent);
   border-top: 2px solid var(--yellow);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  clip-path: var(--hos-no-cut, polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%)); border-radius: var(--hos-radius-lg);
 }
 .chat-bubble--bot {
   align-self: flex-start;
-  background: rgba(0,229,255,0.06);
-  border: 1px solid rgba(0,229,255,0.22);
+  background: color-mix(in srgb, var(--hos-cyan) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hos-cyan) 22%, transparent);
   border-top: 2px solid var(--cyan);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  clip-path: var(--hos-no-cut, polygon(0 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px))); border-radius: var(--hos-radius-lg);
 }
 .chat-bubble--system {
   align-self: center;
   font-size: 12px;
-  letter-spacing: 2px;
+  letter-spacing: calc(2px * var(--hos-tracking));
   color: var(--text-dim);
   font-family: var(--mono);
   padding: 4px 0;
@@ -220,7 +221,7 @@ ul { margin: 0; }
   font-size: 11px;
   color: var(--text-dim);
   text-align: right;
-  letter-spacing: 1px;
+  letter-spacing: calc(1px * var(--hos-tracking));
   margin-top: 4px;
 }
 .chat-input-area {
@@ -228,27 +229,27 @@ ul { margin: 0; }
   gap: 8px;
   align-items: center;
   padding: 12px 16px;
-  border-top: 1px solid rgba(0,229,255,0.12);
-  background: rgba(6,8,16,0.9);
+  border-top: 1px solid color-mix(in srgb, var(--hos-cyan) 12%, transparent);
+  background: var(--hos-bar2);
   flex-shrink: 0;
 }
 .chat-input {
   flex: 1;
-  background: rgba(14,18,32,0.9);
-  border: 1px solid rgba(0,229,255,0.2);
+  background: var(--hos-field);
+  border: 1px solid color-mix(in srgb, var(--hos-cyan) 20%, transparent);
   border-bottom: 2px solid var(--cyan);
   color: var(--text);
   font-family: var(--mono);
   font-size: 14px;
   padding: 10px 14px;
-  letter-spacing: 1px;
+  letter-spacing: calc(1px * var(--hos-tracking));
   outline: none;
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  clip-path: var(--hos-no-cut, polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)); border-radius: var(--hos-radius-sm);
 }
 .chat-input:focus {
-  border-color: rgba(0,229,255,0.5);
-  background: rgba(0,229,255,0.04);
-  box-shadow: 0 0 12px rgba(0,229,255,0.12);
+  border-color: color-mix(in srgb, var(--hos-cyan) 50%, transparent);
+  background: color-mix(in srgb, var(--hos-cyan) 4%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--hos-cyan) 12%, transparent);
 }
 
 /* ── Minuteurs ─────────────────────────────────────────────────────────────── */
@@ -269,7 +270,7 @@ ul { margin: 0; }
 .timer-picker-label {
   font-size: 11px;
   color: var(--text-dim);
-  letter-spacing: 2px;
+  letter-spacing: calc(2px * var(--hos-tracking));
   font-family: var(--mono);
 }
 .timer-number-input {
@@ -278,20 +279,20 @@ ul { margin: 0; }
   text-align: center;
   font-size: 34px;
   font-weight: 700;
-  background: rgba(14,18,32,0.9);
-  border: 1px solid rgba(0,229,255,0.2);
+  background: var(--hos-field);
+  border: 1px solid color-mix(in srgb, var(--hos-cyan) 20%, transparent);
   border-bottom: 3px solid var(--cyan);
   color: var(--cyan);
   font-family: var(--mono);
   outline: none;
   -moz-appearance: textfield;
   appearance: textfield;
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  clip-path: var(--hos-no-cut, polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)); border-radius: var(--hos-radius-sm);
 }
 .timer-number-input:focus {
-  border-color: rgba(0,229,255,0.5);
-  background: rgba(0,229,255,0.05);
-  box-shadow: 0 0 14px rgba(0,229,255,0.15);
+  border-color: color-mix(in srgb, var(--hos-cyan) 50%, transparent);
+  background: color-mix(in srgb, var(--hos-cyan) 5%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--hos-cyan) 15%, transparent);
 }
 .timer-number-input::-webkit-inner-spin-button,
 .timer-number-input::-webkit-outer-spin-button {
@@ -311,18 +312,18 @@ ul { margin: 0; }
 .timer-preset-card {
   min-width: 120px;
   padding: 12px 10px;
-  background: rgba(14,18,32,0.9);
-  border: 1px solid rgba(255,230,0,0.15);
+  background: var(--hos-field);
+  border: 1px solid color-mix(in srgb, var(--hos-yellow) 15%, transparent);
   border-top: 2px solid var(--yellow);
   cursor: pointer;
   text-align: center;
   flex-shrink: 0;
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  clip-path: var(--hos-no-cut, polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)); border-radius: var(--hos-radius-sm);
   transition: border-color .15s, background .15s;
 }
 .timer-preset-card:hover {
-  border-color: rgba(255,230,0,0.5);
-  background: rgba(255,230,0,0.06);
+  border-color: color-mix(in srgb, var(--hos-yellow) 50%, transparent);
+  background: color-mix(in srgb, var(--hos-yellow) 6%, transparent);
 }
 
 /* Active timer rows */
@@ -331,7 +332,7 @@ ul { margin: 0; }
   align-items: center;
   gap: 14px;
   padding: 10px 14px;
-  border-bottom: 1px solid rgba(0,229,255,0.06);
+  border-bottom: 1px solid color-mix(in srgb, var(--hos-cyan) 6%, transparent);
 }
 .timer-row__name {
   font-size: 14px;
@@ -349,17 +350,17 @@ ul { margin: 0; }
 }
 .timer-delete-btn {
   padding: 4px 12px;
-  border: 1px solid rgba(255,42,109,0.35);
-  background: rgba(255,42,109,0.06);
+  border: 1px solid color-mix(in srgb, var(--hos-red) 35%, transparent);
+  background: color-mix(in srgb, var(--hos-red) 6%, transparent);
   color: var(--red);
   font-size: 16px;
   cursor: pointer;
   flex-shrink: 0;
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+  clip-path: var(--hos-no-cut, polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%)); border-radius: var(--hos-radius-sm);
   transition: background .12s;
 }
 .timer-delete-btn:hover {
-  background: rgba(255,42,109,0.2);
+  background: color-mix(in srgb, var(--hos-red) 20%, transparent);
 }
 
 /* ── Confort — plages de température (Dash 4 slider) ─────────────────────────── */
@@ -369,7 +370,7 @@ ul { margin: 0; }
 /* rail / background track */
 .confort-slider-wrap .dash-slider-track {
   height: 4px;
-  background: rgba(255,255,255,0.06);
+  background: color-mix(in srgb, var(--hos-text) 6%, transparent);
   border-radius: 2px;
 }
 /* filled range between handles */
@@ -430,7 +431,7 @@ ul { margin: 0; }
   position: fixed;
   inset: 0;
   z-index: 999;
-  background: rgba(6,8,16,0.9);
+  background: var(--hos-veil);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -438,11 +439,11 @@ ul { margin: 0; }
 }
 .timer-modal {
   background: var(--bg2);
-  border: 1px solid rgba(255,42,109,0.4);
+  border: 1px solid color-mix(in srgb, var(--hos-red) 40%, transparent);
   border-top: 3px solid var(--red);
   padding: 36px 48px;
   min-width: 360px;
   text-align: center;
-  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
-  box-shadow: 0 0 50px rgba(255,42,109,0.25);
+  clip-path: var(--hos-no-cut, polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%)); border-radius: var(--hos-radius-lg);
+  box-shadow: 0 0 50px color-mix(in srgb, var(--hos-red) 25%, transparent);
 }

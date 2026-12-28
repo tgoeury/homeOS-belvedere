@@ -20,6 +20,7 @@
       "properties": {
         "name": {
           "type": "string",
+          "x-homeos-shared": "logement.nom",
           "minLength": 1,
           "title": "Nom du logement",
           "description": "Affiché dans la barre du haut et dans le titre de l'onglet du navigateur."
@@ -34,6 +35,7 @@
       "properties": {
         "latitude": {
           "type": "number",
+          "x-homeos-shared": "logement.latitude",
           "minimum": -90,
           "maximum": 90,
           "title": "Latitude",
@@ -41,6 +43,7 @@
         },
         "longitude": {
           "type": "number",
+          "x-homeos-shared": "logement.longitude",
           "minimum": -180,
           "maximum": 180,
           "title": "Longitude",
@@ -131,6 +134,7 @@
       "properties": {
         "host": {
           "type": "string",
+          "examples": ["192.168.1.60"],
           "title": "Hôte",
           "description": "IP ou nom du serveur Plex."
         },
@@ -149,11 +153,13 @@
         },
         "server_name": {
           "type": "string",
+          "examples": ["Mon serveur Plex"],
           "title": "Nom du serveur",
           "description": "Nom du serveur tel qu'il apparaît dans Plex (utilisé avec un utilisateur Plex Home)."
         },
         "home_user": {
           "type": "string",
+          "examples": ["Invité"],
           "title": "Utilisateur Plex Home",
           "description": "Facultatif : utilisateur géré. Vide = connexion directe avec le jeton administrateur."
         }
@@ -172,6 +178,7 @@
         },
         "price_kwh": {
           "type": "number",
+          "x-homeos-shared": "energie.prix_kwh",
           "minimum": 0,
           "title": "Prix du kWh (€)",
           "description": "Prix TTC du kWh, pour l'affichage en euros."
@@ -257,6 +264,7 @@
         },
         "plant_water_min": {
           "type": "number",
+          "x-homeos-shared": "alertes.arrosage_min",
           "minimum": 0,
           "maximum": 100,
           "title": "Alerte d'arrosage (%)",
@@ -329,11 +337,14 @@
         },
         "username": {
           "type": "string",
+          "examples": ["homeos"],
+          "x-homeos-shared": "mqtt.utilisateur",
           "title": "Utilisateur",
           "description": "Vide si le broker est anonyme."
         },
         "password": {
           "type": "string",
+          "x-homeos-shared": "mqtt.mot_de_passe",
           "title": "Mot de passe",
           "description": "Vide si le broker est anonyme.",
           "x-homeos-secret": true
@@ -342,6 +353,7 @@
     },
     "rooms": {
       "type": "array",
+      "x-homeos-shared": "maison.pieces",
       "title": "Pièces et capteurs",
       "description": "Doit correspondre aux pièces de data_broker. Une pièce dont l'id commence par « ext- » est extérieure (exclue de l'onglet Confort).",
       "items": {
@@ -459,6 +471,7 @@
     },
     "zigbee_devices": {
       "type": "object",
+      "x-homeos-shared": "maison.zigbee",
       "title": "Appareils Zigbee",
       "description": "friendly_name Zigbee2MQTT → {room: …, type: …} | {plant: …} | {window: …}. Doit correspondre à data_broker.",
       "additionalProperties": {

@@ -111,7 +111,7 @@ d'aide expliquant quoi renseigner, au lieu d'une page vide ou d'une erreur.
 
 ## Installation
 
-Prérequis : **Python 3.10+**, et `ffmpeg` + `libvlc` si vous voulez le
+Prérequis : **Python 3.10+**, et `ffmpeg` si vous voulez le
 téléchargeur audio de l'onglet Musique.
 
 ```bash
@@ -295,8 +295,8 @@ détail dans `portal/README.md`, section *Profils*) :
   injoignable : le script ne se charge pas, la page s'affiche normalement ;
 - le profil courant (paramètre `?hos_profile=`, sinon cookie `hos_profile`) est
   lu dans un callback par `modules.profiles.current_profile_id()` ;
-- le dashboard n'a qu'un thème (charte homeOS) : la préférence globale `theme`
-  est ignorée. Aucune préférence propre pour l'instant ; elles iront sous le
+- la préférence globale `theme` du profil est appliquée dans la page par
+  `assets/00-homeos-theme.js` (thèmes de la charte homeOS). Aucune préférence propre pour l'instant ; elles iront sous le
   scope `main_dashboard` (`homeos_profiles.get_prefs` / `set_prefs`).
 
 ## Modèles du moteur de confort
@@ -535,7 +535,7 @@ supérieures, mais les rapports sont conservés :
 | `update_system` (page Système) | 8 s | 347 ms | **2,6 ms** |
 | `update_zigbee_discovery` (page Capteurs) | 5 s | 163 ms | **0,6 ms** |
 | `update_meteo` | 10 min | 19,7 ms | **0,9 ms** |
-| `update_energie` (page Énergie) | 5 s | 6,3 ms | **1,4 ms** |
+| `update_energie` (page Énergie) | 60 s | 6,3 ms | **1,4 ms** |
 | `update_home_status` (journal d'accueil) | 5 s | 4,5 ms | **0,7 ms** |
 
 L'essentiel du gain vient d'un seul défaut : l'état « connecté à la base » de
@@ -566,6 +566,12 @@ Les autres optimisations en place, par ordre d'importance :
   `modules/lazy.py` : ils ne sont chargés qu'au premier clic sur CALCULER ou au
   premier entraînement de la forêt d'anomalies, ce qui compte sur une machine à
   1 Go ;
+- **horloge et uptime calculés par le navigateur** : le callback serveur à 1 Hz coûtait
+  86 400 requêtes par jour et par onglet ouvert ;
+- **rien n'est calculé pour une page non affichée** (`update_system`, `update_sensors`),
+  et le suivi des minuteurs passe à 5 s quand il n'y en a aucun ;
+- **sonde du chatbot mise en cache 30 s** : hôte éteint, chaque essai bloquait 2 s
+  l'unique worker gunicorn ;
 - **graphiques 24 h rafraîchis toutes les 60 s** et non toutes les 5 s : un
   historique d'une journée ne change pas visiblement en 5 secondes.
 

@@ -11,14 +11,11 @@ gunicorn>=21.2
 paho-mqtt>=1.6     # annonce au portail homeOS (homeos_announce.py)
 plotly>=5.22
 requests>=2.31
-httpx>=0.27          # Client HTTP async (chatbot LangGraph API)
 psutil>=5.9        # métriques système (CPU, RAM, disque, température) — machine hôte de ce dashboard
 pyyaml>=6.0        # config.yml (homeos_config.py)
 jsonschema>=4.18   # validation de config.yml contre config.schema.json
 
 plexapi
-
-python-vlc
 mutagen>=1.47      # Lecture/écriture tags ID3 et Vorbis
 
 # Moteur de confort — inférence thermique + planification volets/fenêtres

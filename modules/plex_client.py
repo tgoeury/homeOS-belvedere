@@ -295,24 +295,6 @@ class PlexClient:
             logger.error("Plex album context %s : %s", rating_key, e)
             return {"tracks": [], "idx": 0}
 
-    # ── Contexte playlist complet (lecture immédiate / ajout en fin de file) ──
-
-    def get_playlist_context(self, rating_key: str) -> dict:
-        """Retourne toutes les pistes d'une playlist, prêtes pour la file d'attente (idx=0)."""
-        server = self._connect()
-        if not server or not rating_key:
-            return {"tracks": [], "idx": 0}
-        try:
-            playlist = server.fetchItem(int(rating_key))
-            tracks = [
-                self._playable_track_dict(t)
-                for t in playlist.items()
-                if getattr(t, "type", "") == "track"
-            ]
-            return {"tracks": tracks, "idx": 0}
-        except Exception as e:
-            logger.error("Plex playlist context %s : %s", rating_key, e)
-            return {"tracks": [], "idx": 0}
 
 
 plex_client = PlexClient()

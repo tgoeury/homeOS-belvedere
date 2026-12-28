@@ -1,6 +1,7 @@
 """Tests unitaires pour modules/theme.py — palette et helpers de style."""
 import pytest
 from modules.theme import CP, FONT_MONO, FONT_HUD, label_style, value_style, card_style, section_title_style
+from modules.homeos_theme import HEX, alpha
 
 
 # ── CP dict ───────────────────────────────────────────────────────────────────
@@ -18,14 +19,16 @@ class TestColorPalette:
         for key in self.REQUIRED_KEYS:
             assert key in CP, f"Clé manquante dans CP : {key!r}"
 
-    def test_hex_colors_start_with_hash(self):
-        hex_keys = ["bg0", "bg1", "bg2", "bg3", "cyan", "cyan2", "yellow", "red", "green", "orange", "text"]
-        for key in hex_keys:
-            assert CP[key].startswith("#"), f"CP[{key!r}] devrait commencer par '#'"
+    def test_colors_follow_the_theme(self):
+        """Variables CSS : le navigateur les résout selon le thème du profil."""
+        for key, val in CP.items():
+            assert val == f"var(--hos-{key.replace('_', '-')})"
 
-    def test_dim_colors_are_rgba(self):
-        for key in ["cyan_dim", "yellow_dim", "text_dim", "border"]:
-            assert CP[key].startswith("rgba"), f"CP[{key!r}] devrait être rgba"
+    def test_hex_keeps_homeos_values(self):
+        assert HEX["cyan"] == "#00e5ff" and HEX["text_dim"].startswith("rgba")
+
+    def test_alpha(self):
+        assert alpha(CP["red"], 40) == "color-mix(in srgb, var(--hos-red) 40%, transparent)"
 
     def test_colors_are_strings(self):
         for key, val in CP.items():
@@ -42,7 +45,7 @@ class TestFonts:
         assert isinstance(FONT_HUD, str)
 
     def test_font_mono_contains_monospace(self):
-        assert "monospace" in FONT_MONO.lower()
+        assert FONT_MONO == "var(--hos-font-mono)"
 
 
 # ── label_style() ─────────────────────────────────────────────────────────────
@@ -61,7 +64,7 @@ class TestLabelStyle:
         assert label_style(color="#ff0000")["color"] == "#ff0000"
 
     def test_has_uppercase_transform(self):
-        assert label_style()["textTransform"] == "uppercase"
+        assert label_style()["textTransform"] == "var(--hos-case)"
 
     def test_has_font_family(self):
         assert "fontFamily" in label_style()
@@ -126,7 +129,7 @@ class TestSectionTitleStyle:
         assert "fontSize" in section_title_style()
 
     def test_has_uppercase_transform(self):
-        assert section_title_style()["textTransform"] == "uppercase"
+        assert section_title_style()["textTransform"] == "var(--hos-case)"
 
     def test_has_font_family(self):
         assert "fontFamily" in section_title_style()
