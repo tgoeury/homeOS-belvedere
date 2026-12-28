@@ -185,7 +185,7 @@ jobs:
       - name: Vérifier l'absence de données personnelles
         run: |
           docker run --rm --entrypoint sh homeos-belvedere:ci \
-            -c 'test ! -f /app/config.yml && test -z "$(ls -A /app/config /app/data /app/state/models 2>/dev/null)"' \
+            -c 'test ! -f /app/config.yml && test -z "$(ls -A /app/config 2>/dev/null)" && test -z "$(ls -A /app/data 2>/dev/null)" && test -z "$(ls -A /app/state/models 2>/dev/null)"' \
             || { echo "::error::config.yml ou des données sont embarqués dans l image"; exit 1; }
           echo "✓ ni config.yml ni données embarquées"
 

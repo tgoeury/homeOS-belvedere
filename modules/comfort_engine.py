@@ -60,7 +60,7 @@ try:
     _DEFAULT_ROOMS = [room_id for room_id, *_ in _hcfg.ROOMS]
     _N_CANDIDATES  = getattr(_hcfg, "COMFORT_N_CANDIDATES", 500)
 except Exception:
-    _LATITUDE      = 48.8566
+    _LATITUDE      = 48.8566   # exemple (Paris)
     _LONGITUDE     = 2.3522
     _DEFAULT_ROOMS = ["salon", "chambre1", "chambre2", "bureau"]
     _N_CANDIDATES  = 500
