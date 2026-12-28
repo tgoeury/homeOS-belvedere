@@ -144,12 +144,12 @@ def _not_configured_panel(page_id: str, service_name: str, hint_lines: list[str]
 # ── Topbar ────────────────────────────────────────────────────────────────────
 
 def _topbar() -> html.Div:
-    """Barre supérieure fixe : logo HomeOS, badges de statut des services, horloge."""
+    """Barre supérieure fixe : logo Belvédère, badges de statut des services, horloge."""
     return html.Div([
         html.Div([
             html.Div([
-                html.Span("HOME"),
-                html.Span("OS", style={"color": CP["yellow"]}),
+                html.Span("BELVÉ"),
+                html.Span("DÈRE", style={"color": CP["yellow"]}),
             ], style={
                 "fontSize": "28px", "fontWeight": "700",
                 "letterSpacing": "calc(4px * var(--hos-tracking))", "color": CP["cyan"], "lineHeight": "1",
@@ -163,7 +163,7 @@ def _topbar() -> html.Div:
 
         # Badges statut
         html.Div([
-            # DATABASE : les sources centralisées par data_broker (MQTT, capteurs,
+            # DATABASE : les sources centralisées par Ruche (MQTT, capteurs,
             # météo, DNS, Enedis…) ne sont plus suivies une par une ici — seule
             # compte la connexion à data/cache.db qui les sert toutes.
             _status_badge("DATABASE", CP["red"], dot_id="badge-database"),
@@ -1183,7 +1183,7 @@ def _page_energie() -> html.Div:
     if not CFG.ENEDIS_ENABLED:
         return _not_configured_panel("energie", "Énergie", [
             "Activez energy.enabled dans config.yml pour afficher le suivi Enedis.",
-            "La consommation est collectée par data_broker (jeton et PDL Enedis dans SA config).",
+            "La consommation est collectée par Ruche (jeton et PDL Enedis dans SA config).",
             "energy.price_kwh : prix du kWh en € (TTC) pour l'affichage en euros",
         ])
 
@@ -1353,7 +1353,7 @@ def _page_systeme() -> html.Div:
                   "gap": "10px", "marginBottom": "12px"}),
 
         # Compteurs — "Dernière donnée" remplace les anciens compteurs MQTT/InfluxDB
-        # (l'un simulé, l'autre figé) : main_dashboard lit data/cache.db, la seule
+        # (l'un simulé, l'autre figé) : Belvédère lit data/cache.db, la seule
         # métrique de collecte qu'il puisse constater est l'âge de la donnée la plus récente.
         html.Div([
             _metric_card("Uptime",          "sys-uptime",   "--:--:--", CP["cyan"]),
@@ -1492,7 +1492,7 @@ def build_layout() -> html.Div:
             # Footer avec nom machine dynamique
             html.Div([
                 html.Span(
-                    f"HOMEOS v{APP_VERSION} // {SYSTEM_LABEL.upper()}",
+                    f"BELVÉDÈRE v{APP_VERSION} // {SYSTEM_LABEL.upper()}",
                     style={"fontSize": "12px", "letterSpacing": "calc(2px * var(--hos-tracking))",
                            "color": "color-mix(in srgb, var(--hos-cyan) 25%, var(--hos-faint, transparent))", "fontFamily": FONT_MONO},
                 ),

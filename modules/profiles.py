@@ -9,7 +9,7 @@ Profils homeOS (sans mot de passe, à la Netflix) dans le dashboard principal.
   · current_profile_id() : profil courant de la requête en cours (paramètre
     ?hos_profile=, sinon cookie hos_profile posé par le sélecteur), utilisable
     dans un callback Dash. Aucune préférence propre au dashboard pour l'instant :
-    elles iront sous le scope "main_dashboard" (homeos_profiles.get_prefs /
+    elles iront sous le scope "belvedere" (homeos_profiles.get_prefs /
     set_prefs).
 
 Thème (préférence globale `theme`) : appliqué dans le navigateur par
@@ -21,7 +21,7 @@ from flask import has_request_context, request
 
 import homeos_profiles
 
-SERVICE_ID = "main_dashboard"
+SERVICE_ID = "belvedere"
 PREFS_SCOPE = SERVICE_ID
 
 

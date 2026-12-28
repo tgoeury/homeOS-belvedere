@@ -1,7 +1,7 @@
 """
 Tests de la réception des modèles ONNX : POST /api/models (modules/model_store.py).
 
-Le lab (home_model, push_model.py) envoie limited.onnx et/ou full.onnx ; le
+Le lab (Athanor, push_model.py) envoie limited.onnx et/ou full.onnx ; le
 dashboard les valide (onnxruntime + métadonnée home_model_meta), les installe
 atomiquement dans MODELS_DIR et invalide les caches du moteur de confort.
 """

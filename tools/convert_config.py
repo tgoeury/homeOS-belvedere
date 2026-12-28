@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-HomeOS main_dashboard — tools/convert_config.py
+HomeOS Belvédère — tools/convert_config.py
 ══════════════════════════════════════════════════════════════
-Convertit un ancien config.py (config_dashboard partagé par main_dashboard,
-extended_dashboard et data_broker) en config.yml pour main_dashboard.
-Sert à la bascule vers homeOS-deployer.
+Convertit un ancien config.py (config_dashboard partagé par Belvédère,
+Almanach et Ruche) en config.yml pour Belvédère.
+Sert à la bascule vers Majordome.
 
     python tools/convert_config.py <ancien config.py> <nouveau config.yml>
 
-  · Seules les constantes lues par main_dashboard sont reprises ; les autres
+  · Seules les constantes lues par Belvédère sont reprises ; les autres
     (clés NextDNS, NAS, Enedis…) sont ignorées. Le jeton Enedis n'est pas
     recopié : il devient energy.enabled = true si ENEDIS_TOKEN et ENEDIS_PRM
-    étaient renseignés (la collecte est le travail de data_broker).
+    étaient renseignés (la collecte est le travail de Ruche).
   · Une constante absente de l'ancien fichier n'est pas écrite : la valeur par
     défaut (config.example.yml) s'appliquera.
   · Le fichier produit contient des secrets (Plex, Synology) : écrit en 0600.
@@ -38,7 +38,7 @@ sys.path.insert(0, str(ROOT))
 _SPECIAL = {"ROOMS", "ENEDIS_ENABLED"}
 
 HEADER = """\
-# main_dashboard — configuration (config.yml)
+# Belvédère — configuration (config.yml)
 # Converti depuis {source} par tools/convert_config.py.
 # Clés absentes = valeurs par défaut (voir config.example.yml pour la liste
 # commentée). HOMEOS_MQTT_HOST/_PORT et HOMEOS_PUBLIC_PORT priment.
@@ -64,12 +64,16 @@ def _sensor(s: tuple) -> dict:
     return out
 
 
+# Constantes de l'ancien config.py dont le nom a changé avec celui du service.
+_OLD_NAMES = {"MAIN_DASHBOARD_PORT": "server.port"}
+
+
 def convert(old: dict) -> dict:
     """Espace de noms d'un ancien config.py → dictionnaire de config.yml."""
     from config import LEGACY_MAPPING   # noqa: E402 — chargeur du service
 
     cfg: dict = {}
-    for name, dotted in LEGACY_MAPPING.items():
+    for name, dotted in {**LEGACY_MAPPING, **_OLD_NAMES}.items():
         if name in _SPECIAL or name not in old:
             continue
         _set(cfg, dotted, old[name])

@@ -1,15 +1,15 @@
 """
-HomeOS main_dashboard — config.py
+HomeOS Belvédère — config.py
 ══════════════════════════════════════════════════════════════
 Chargeur de la configuration : lit config.yml (homeos_config), le valide
 contre config.schema.json et pose les constantes historiques (HOME_NAME,
 ROOMS, PLEX_TOKEN…) pour le code qui fait `import config as CFG`.
 
   · Fichier : HOMEOS_CONFIG_FILE, sinon /app/config/config.yml (dossier
-    config/ monté en lecture seule par le deployer).
+    config/ monté en lecture seule par Majordome).
   · Défauts : config.example.yml (modèle commenté, livré avec le code).
   · Déploiement : HOMEOS_MQTT_HOST, HOMEOS_MQTT_PORT et HOMEOS_PUBLIC_PORT,
-    posés par le deployer, priment sur config.yml.
+    posés par Majordome, priment sur config.yml.
   · Fichier absent : défauts + avertissement. Fichier invalide : message
     clair (chemin de la clé) et arrêt, sans trace Python.
 
@@ -37,7 +37,7 @@ LEGACY_MAPPING: dict[str, str] = {
     "GEO_LONGITUDE": "geo.longitude",
     "GEO_LABEL": "geo.label",
     "DASH_HOST": "server.host",
-    "MAIN_DASHBOARD_PORT": "server.port",
+    "BELVEDERE_PORT": "server.port",
     "DASH_DEBUG": "server.debug",
     "INTERVAL_CLOCK_MS": "intervals_ms.clock",
     "INTERVAL_SENSORS_MS": "intervals_ms.sensors",
@@ -73,7 +73,7 @@ LEGACY_MAPPING: dict[str, str] = {
     "ZIGBEE_DEVICES": "zigbee_devices",
 }
 
-# Variables de déploiement (posées par le deployer) → clé qu'elles remplacent.
+# Variables de déploiement (posées par Majordome) → clé qu'elles remplacent.
 ENV_MAPPING = {
     "HOMEOS_MQTT_HOST": ("mqtt.host", str),
     "HOMEOS_MQTT_PORT": ("mqtt.port", int),
@@ -119,8 +119,8 @@ try:
     to_module_globals(CONFIG, globals(), LEGACY_MAPPING)
     ROOMS = rooms_to_legacy(CONFIG.get("rooms", []))
 except ConfigError as _exc:
-    logging.getLogger("main_dashboard").critical(
+    logging.getLogger("belvedere").critical(
         "Configuration invalide, démarrage impossible :\n%s\n"
-        "Corriger config.yml (portail : Installés → main_dashboard → Configuration).", _exc)
+        "Corriger config.yml (portail : Installés → Belvédère → Configuration).", _exc)
     # 3 = WORKER_BOOT_ERROR : gunicorn s'arrête au lieu de relancer le worker en boucle.
     raise SystemExit(3) from None

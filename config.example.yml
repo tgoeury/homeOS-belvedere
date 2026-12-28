@@ -1,24 +1,24 @@
-# main_dashboard — configuration (config.yml)
+# Belvédère — configuration (config.yml)
 # ══════════════════════════════════════════════════════════════
 # Réglages métier du dashboard principal, décrits par config.schema.json.
-# Dans homeOS, ce fichier vit dans services/main_dashboard/config/ et s'édite
-# depuis le portail (Installés → main_dashboard → Configuration).
+# Dans homeOS, ce fichier vit dans services/belvedere/config/ et s'édite
+# depuis le portail (Installés → Belvédère → Configuration).
 #
-# Les réglages de déploiement sont posés par le deployer en variables
+# Les réglages de déploiement sont posés par Majordome en variables
 # d'environnement et PRIMENT sur ce fichier : HOMEOS_MQTT_HOST/_PORT (broker),
 # HOMEOS_PUBLIC_PORT (port annoncé), HOMEOS_PUBLIC_HOST, HOMEOS_PORTAL_URL.
 #
 # Toute clé absente reprend la valeur de ce modèle (qui sert de défauts).
 # Fichier absent : le dashboard démarre avec ces défauts et le signale.
 # Les données (capteurs, météo, réseau, NAS, Enedis) sont collectées par
-# data_broker dans data/cache.db : ce dashboard ne fait que les lire.
+# Ruche dans data/cache.db : ce dashboard ne fait que les lire.
 # ══════════════════════════════════════════════════════════════
 
 home:
   name: Mon logement            # barre du haut et titre de l'onglet
 
 # Position du logement : moteur de confort (soleil, météo d'inférence).
-# Doit correspondre à celle de data_broker.
+# Doit correspondre à celle de Ruche.
 geo:
   latitude: 48.8566
   longitude: 2.3522
@@ -48,9 +48,9 @@ plex:
   server_name: ""               # nom du serveur tel qu'il apparaît dans Plex
   home_user: ""                 # utilisateur Plex Home ; vide = jeton admin direct
 
-# Énergie (onglet Énergie) : consommation Enedis collectée par data_broker.
+# Énergie (onglet Énergie) : consommation Enedis collectée par Ruche.
 energy:
-  enabled: false                # true si data_broker collecte Enedis
+  enabled: false                # true si Ruche collecte Enedis
   price_kwh: 0.20               # € TTC, pour l'affichage en euros
 
 # Synology Chat (chatbot). Webhook vide = onglet Chatbot désactivé.
@@ -78,7 +78,7 @@ alerts:
 comfort:
   n_candidates: 500             # plannings évalués par calcul
 
-# Modèles ONNX du moteur de confort, envoyés par home_model (push_model.py)
+# Modèles ONNX du moteur de confort, envoyés par Athanor (push_model.py)
 # sur POST /api/models. Jeton vide = réception désactivée (404).
 models:
   push_token: ""                # secret ; même valeur que HOMEOS_MODELS_TOKEN côté lab
@@ -90,7 +90,7 @@ mqtt:
   username: ""
   password: ""                  # secret
 
-# Pièces et capteurs — doivent correspondre à data_broker.
+# Pièces et capteurs — doivent correspondre à Ruche.
 # Une pièce dont l'id commence par « ext- » est extérieure (pas d'onglet Confort).
 # Capteur : id, label, et facultatifs :
 #   default    valeur affichée avant la première mesure
@@ -115,7 +115,7 @@ rooms:
       - {id: frigo-temp, label: Frigo, default: "--°C", color: green, source: "SNZB-02LD · Zigbee2MQTT", kind: furniture}
 
 # Appareils Zigbee2MQTT (friendly_name) → pièce, meuble, plante ou fenêtre.
-# Doit correspondre à data_broker. Exemples :
+# Doit correspondre à Ruche. Exemples :
 #   salon-capteur: {room: salon, type: snzb02p}
 #   frigo-z2m:     {room: frigo, type: snzb02ld}
 #   plante-salon:  {plant: plante-salon}

@@ -13,7 +13,7 @@ dans data_cache sous la clé 'weather.inference' (TTL 10 min).
 Modèles ONNX : MODELS_DIR/limited.onnx  (et full.onnx pour model_status())
   MODELS_DIR = HOMEOS_MODELS_DIR, sinon <racine>/state/models (/app/state/models
   dans l'image, dossier data/ propre au service). Ils y arrivent par
-  POST /api/models (modules/model_store.py), envoyés par home_model.
+  POST /api/models (modules/model_store.py), envoyés par Athanor.
 Les métadonnées (colonnes, stats de normalisation, hyperparamètres) sont
 embarquées directement dans les fichiers ONNX (champ 'home_model_meta').
 
@@ -65,7 +65,7 @@ except Exception:
     _DEFAULT_ROOMS = ["salon", "chambre1", "chambre2", "bureau"]
     _N_CANDIDATES  = 500
 
-# ── Constantes (extraites de home_model/config.py) ───────────────────────────
+# ── Constantes (extraites d'athanor/config.py) ───────────────────────────
 
 SEP = "__"
 SAMPLE_INTERVAL_MINUTES  = 2
@@ -162,7 +162,7 @@ def run_inference(comfort_ranges: dict[str, tuple[float, float]]) -> dict:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# FEATURES SOLAIRES  (d'après home_model/data/solar.py — algorithme NOAA)
+# FEATURES SOLAIRES  (d'après athanor/data/solar.py — algorithme NOAA)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _solar_position(
@@ -445,7 +445,7 @@ def reload_models() -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# STRATÉGIE — CONFORT  (d'après home_model/strategy/comfort.py)
+# STRATÉGIE — CONFORT  (d'après athanor/strategy/comfort.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 REASON_MAINTAIN = "maintenir"
@@ -507,7 +507,7 @@ def _block_reasons(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# STRATÉGIE — SCHEDULE  (d'après home_model/strategy/schedule.py)
+# STRATÉGIE — SCHEDULE  (d'après athanor/strategy/schedule.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _n_blocks(horizon_hours: float, block_hours: float) -> int:
@@ -539,7 +539,7 @@ def _schedule_to_steps(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# STRATÉGIE — ROLLOUT  (d'après home_model/strategy/rollout.py)
+# STRATÉGIE — ROLLOUT  (d'après athanor/strategy/rollout.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _find_now_index(table: pd.DataFrame) -> int:
@@ -648,7 +648,7 @@ class _PlanningContext:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# STRATÉGIE — FORMAT  (d'après home_model/strategy/format.py)
+# STRATÉGIE — FORMAT  (d'après athanor/strategy/format.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 _STATE_LABELS = {0: "closed", 1: "open"}
@@ -693,7 +693,7 @@ def _schedule_to_plan(
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PLANIFICATEUR  (d'après home_model/strategy/planner.py)
+# PLANIFICATEUR  (d'après athanor/strategy/planner.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _plan(

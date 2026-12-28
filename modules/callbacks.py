@@ -1,5 +1,5 @@
 """
-HomeOS main_dashboard — modules/callbacks.py
+HomeOS Belvédère — modules/callbacks.py
 Tous les @callback Dash du dashboard, organisés par domaine :
 
   Horloge       — mise à jour topbar + footer + uptime système (1 s)
@@ -14,8 +14,8 @@ Tous les @callback Dash du dashboard, organisés par domaine :
   Chatbot       — envoi / réception / affichage messages Synology Chat (intégration directe)
 
 Ce module ne détient plus les connexions live vers MQTT/OpenMeteo/Enedis/nmap/
-NextDNS/NAS Synology : le processus indépendant data_broker les centralise dans
-data/cache.db, que main_dashboard se contente de lire (voir modules/db_status.py
+NextDNS/NAS Synology : le processus indépendant Ruche les centralise dans
+data/cache.db, que Belvédère se contente de lire (voir modules/db_status.py
 pour le statut "connecté à la base de données" UP/OUTDATED/DOWN). Plex, le
 chatbot Synology, les minuteurs, yt-dlp et le moteur de confort restent des
 intégrations directes propres à cette application.
@@ -52,11 +52,11 @@ from modules import db_status
 from modules import comfort_engine
 from modules.ytdlp_service    import ytdlp_service
 
-# main_dashboard ne détient plus les connexions live vers MQTT/OpenMeteo/Enedis/
-# nmap/NextDNS/NAS Synology — data_broker (processus indépendant) les centralise
+# Belvédère ne détient plus les connexions live vers MQTT/OpenMeteo/Enedis/
+# nmap/NextDNS/NAS Synology — Ruche (processus indépendant) les centralise
 # dans data/cache.db. Ce module ne fait que lire cette base (cf. modules/db_status.py
 # pour le statut "connecté à la base de données" affiché en topbar et page Système).
-NAS_STALE_SECS = 6 * 3600  # miroir de la constante définie dans synology_client (data_broker)
+NAS_STALE_SECS = 6 * 3600  # miroir de la constante définie dans synology_client (Ruche)
 
 # IDs des capteurs plantes (valeurs "plant" de ZIGBEE_DEVICES)
 _plant_ids = frozenset(cfg["plant"] for cfg in CFG.ZIGBEE_DEVICES.values() if "plant" in cfg)
@@ -84,7 +84,7 @@ _window_list = [
 # sensor_id → scope, soit le sensor_id privé de son suffixe de champ
 # ("frigo-temp" → "frigo") : un meuble a ses propres clés `sensor.<scope>.*` en
 # base, il partage la div de la pièce mais pas ses mesures — d'où la déclaration
-# ZIGBEE_DEVICES {"room": "frigo"} côté data_broker.
+# ZIGBEE_DEVICES {"room": "frigo"} côté Ruche.
 _furniture_scopes: dict[str, str] = {
     sid: sid.rsplit("-", 1)[0]
     for _, _, _, sensors in ROOMS
@@ -324,7 +324,7 @@ def _callback_if(enabled, *args):
 def update_plants(_n, active_page):
     """
     Met à jour les capteurs d'humidité plantes, lus depuis data/cache.db
-    (clé plant.<pid>.soil_moisture, alimentée par data_broker) — "--" si absente
+    (clé plant.<pid>.soil_moisture, alimentée par Ruche) — "--" si absente
     ou plus vieille que 24h.
     """
     if active_page != "capteurs":
@@ -377,7 +377,7 @@ _window_outputs_col = [Output(sid, "style")    for sid, *_ in _window_list]
 def update_windows(_n, active_page):
     """
     Met à jour les capteurs d'ouverture/fermeture de fenêtre (SNZB-04), lus
-    depuis data/cache.db (clé window.<sid>.contact, alimentée par data_broker).
+    depuis data/cache.db (clé window.<sid>.contact, alimentée par Ruche).
     Convention Zigbee2MQTT : contact=True → fenêtre fermée, contact=False → ouverte.
     """
     if active_page != "capteurs":
@@ -436,9 +436,9 @@ def _configured_device_active(dev_cfg: dict) -> bool:
 def update_zigbee_discovery(_n, active_page):
     """
     Résumé de l'état du pipeline Zigbee2MQTT, basé uniquement sur data/cache.db —
-    main_dashboard ne détient plus de connexion MQTT directe (voir data_broker).
+    Belvédère ne détient plus de connexion MQTT directe (voir Ruche).
     La découverte détaillée des appareils non mappés (payloads bruts) reste
-    disponible dans le mini-dashboard de supervision de data_broker, qui lui a
+    disponible dans le mini-dashboard de supervision de Ruche, qui lui a
     un accès direct au bus MQTT.
     """
     if active_page != "capteurs":
@@ -450,7 +450,7 @@ def update_zigbee_discovery(_n, active_page):
 
     if mqtt_state == db_status.DOWN:
         return html.Div(
-            "// AUCUNE DONNÉE ZIGBEE EN BASE — vérifier data_broker (MQTT/Mosquitto) //",
+            "// AUCUNE DONNÉE ZIGBEE EN BASE — vérifier Ruche (MQTT/Mosquitto) //",
             style={"color": CP["red"], "fontFamily": FONT_MONO, "fontSize": "13px",
                    "letterSpacing": "calc(2px * var(--hos-tracking))", "textAlign": "center", "padding": "12px"},
         )
@@ -458,7 +458,7 @@ def update_zigbee_discovery(_n, active_page):
     color = CP["green"] if mqtt_state == db_status.UP else CP["orange"]
     return html.Div(
         f"// {active}/{total} appareil(s) configuré(s) actif(s) — "
-        "détail des appareils non mappés : mini-dashboard data_broker //",
+        "détail des appareils non mappés : mini-dashboard Ruche //",
         style={"color": color, "fontFamily": FONT_MONO, "fontSize": "13px",
                "letterSpacing": "calc(2px * var(--hos-tracking))", "textAlign": "center", "padding": "12px"},
     )
@@ -767,8 +767,8 @@ def _render_meteo(w: dict) -> tuple:
     Input("interval-meteo", "n_intervals"),
 )
 def update_meteo(_n):
-    """Lit le dernier snapshot météo dans data/cache.db (écrit par data_broker,
-    OpenMeteo n'est plus interrogé directement par main_dashboard)."""
+    """Lit le dernier snapshot météo dans data/cache.db (écrit par Ruche,
+    OpenMeteo n'est plus interrogé directement par Belvédère)."""
     entry = data_cache.read("weather.snapshot")
     if entry is None:
         return [no_update] * 14
@@ -918,7 +918,7 @@ _TREND_SERIES = sorted({
 def update_sensors(_n, active_page):
     """
     Met à jour toutes les cartes capteurs (température, humidité, luminosité) toutes les 5 s,
-    lues depuis data/cache.db (alimentée par data_broker) ; affiche '--' si absente.
+    lues depuis data/cache.db (alimentée par Ruche) ; affiche '--' si absente.
     Calcule la température ressentie (Steadman simplifié) et les flèches de tendance
     (moyenne de la dernière heure — voir update_sensor_graphs pour les graphes 24h,
     rafraîchis séparément toutes les 60 s, un historique 24h ne changeant pas visiblement en 5 s).
@@ -1267,7 +1267,7 @@ def _enedis_bar_figure(x: list, y: list, colors: list, unit_label: str,
 
 
 # Mémo de la série Enedis, invalidé par l'horodatage de sa dernière ligne.
-# La page Énergie se rafraîchit toutes les 60 s alors que data_broker n'écrit
+# La page Énergie se rafraîchit toutes les 60 s alors que Ruche n'écrit
 # qu'un point par jour : sans mémo, les ~1 100 lignes étaient relues, converties
 # en dates et retriées à chaque tick. Le contrôle d'invalidation est une requête
 # indexée sur une seule ligne (cf. DataCache.newest_history_ts).
@@ -1277,7 +1277,7 @@ _enedis_rows_cache: tuple[float | None, list[dict]] = (None, [])
 def _enedis_history_rows() -> list[dict]:
     """
     [{date, kwh}, …] triés ASC, lu directement depuis la série history "enedis_daily"
-    (data_broker est désormais seul responsable du fetch Enedis — cf. modules/db_status.py
+    (Ruche est désormais seul responsable du fetch Enedis — cf. modules/db_status.py
     pour le statut de fraîcheur "connecté à la base de données").
     """
     global _enedis_rows_cache
@@ -1465,7 +1465,7 @@ def _enedis_last_date() -> tuple[date, float] | None:
     return d, (datetime.now() - last_eod).total_seconds() / 3600
 
 
-_ENEDIS_NO_DATA_MSG = "// AUCUNE DONNÉE — vérifier ENEDIS_TOKEN/ENEDIS_PRM et data_broker //"
+_ENEDIS_NO_DATA_MSG = "// AUCUNE DONNÉE — vérifier ENEDIS_TOKEN/ENEDIS_PRM et Ruche //"
 
 
 # ── Système réel ───────────────────────────────────────────────────────────────
@@ -1494,8 +1494,8 @@ def _database_row() -> tuple[str, str, str]:
     (kind, libellé d'état, âge lisible) de l'état de la base — sert à la fois
     l'entrée "database" des services et le compteur "Dernière donnée".
 
-    mosquitto/influxdb/enedis ne sont plus sondés individuellement : data_broker
-    les centralise dans data/cache.db et main_dashboard ne fait que la lire —
+    mosquitto/influxdb/enedis ne sont plus sondés individuellement : Ruche
+    les centralise dans data/cache.db et Belvédère ne fait que la lire —
     seule compte donc la base qui les sert toutes, avec la fraîcheur de sa donnée
     la plus récente (vert < 24 h · orange ≥ 24 h ou base vide · rouge injoignable).
     Cf. modules/db_status.database_status().
@@ -1783,7 +1783,7 @@ def _anomaly_row(label: str, score) -> html.Div:
 
 # ── Réseau ────────────────────────────────────────────────────────────────────
 # Le scan LAN (nmap), les stats NextDNS et le NAS Synology sont désormais
-# collectés par le processus data_broker indépendant — cette page ne fait plus
+# collectés par le processus Ruche indépendant — cette page ne fait plus
 # que lire les clés network.*/nas.* dans data/cache.db.
 
 # ISO-2 → ISO-3 pour le choropleth Plotly
@@ -1974,13 +1974,13 @@ _NAS_TAG_HIDDEN = {"display": "none"}
 def update_reseau(_n, active_page):
     """
     Met à jour la page Réseau — devices LAN, stats DNS NextDNS et NAS Synology
-    sont tous lus depuis data/cache.db (collectés par data_broker), plus la
+    sont tous lus depuis data/cache.db (collectés par Ruche), plus la
     carte choroplèthe des pays de destination DNS.
     """
     if active_page != "reseau":
         raise PreventUpdate
 
-    # ── Devices LAN (nmap, collecté par data_broker) ──────────────────────────
+    # ── Devices LAN (nmap, collecté par Ruche) ──────────────────────────
     devices_entry = data_cache.read("network.devices")
     devices = devices_entry["value"] if devices_entry else []
     device_count = str(len(devices)) if devices else "…"
@@ -2003,11 +2003,11 @@ def update_reseau(_n, active_page):
         device_table = html.Div(rows)
     else:
         device_table = html.Div(
-            "En attente du premier scan réseau (data_broker)…",
+            "En attente du premier scan réseau (Ruche)…",
             style={"fontSize": "13px", "color": CP["text_dim"], "fontFamily": FONT_MONO},
         )
 
-    # ── NextDNS (collecté par data_broker) ────────────────────────────────────
+    # ── NextDNS (collecté par Ruche) ────────────────────────────────────
     blocked_entry   = data_cache.read("network.dns.blocked")
     rate_entry      = data_cache.read("network.dns.rate")
     countries_entry = data_cache.read("network.dns.countries")
@@ -2015,7 +2015,7 @@ def update_reseau(_n, active_page):
     rate_str    = f"{rate_entry['value']} %" if rate_entry else "—"
     countries   = countries_entry["value"] if countries_entry else []
 
-    # ── NAS Synology (collecté par data_broker) ───────────────────────────────
+    # ── NAS Synology (collecté par Ruche) ───────────────────────────────
     nas_volumes_entry = data_cache.read("nas.volumes")
     nas_system_entry  = data_cache.read("nas.system")
     nas_volumes = nas_volumes_entry["value"] if nas_volumes_entry else []
@@ -2025,7 +2025,7 @@ def update_reseau(_n, active_page):
     if nas_volumes:
         nas_vol_children = [_nas_volume_row(v) for v in nas_volumes]
     elif nas_system_entry is None:
-        nas_vol_children = html.Div("// NAS non configuré ou non collecté par data_broker //", style=_dim)
+        nas_vol_children = html.Div("// NAS non configuré ou non collecté par Ruche //", style=_dim)
     else:
         nas_vol_children = html.Div("// En attente du premier fetch…", style=_dim)
 
@@ -2061,7 +2061,7 @@ from modules.plex_client import plex_client  # noqa: E402 — import tardif pour
 )
 def update_badges(_n, boot_ts):
     # DATABASE : MQTT/capteurs/météo/DNS/Enedis ne sont plus sondés séparément —
-    # data_broker les centralise dans data/cache.db et main_dashboard ne fait que
+    # Ruche les centralise dans data/cache.db et Belvédère ne fait que
     # la lire. Le badge ne rapporte donc que l'accès à cette base : vert = connecté,
     # rouge = injoignable (la fraîcheur des données est détaillée page Système).
     database_color = CP["green"] if db_status.is_connected() else CP["red"]
@@ -2665,8 +2665,8 @@ def update_home_status(_n, active_page):
 
     # ── Alerte données électricité périmées (> 36h) ───────────────────────────
     # Silencieux si aucune donnée n'a jamais existé (Enedis pas configuré côté
-    # data_broker) — n'alerte que sur une régression (données déjà vues, désormais
-    # périmées). Le fetch matinal (08h42) lui-même est supervisé par data_broker.
+    # Ruche) — n'alerte que sur une régression (données déjà vues, désormais
+    # périmées). Le fetch matinal (08h42) lui-même est supervisé par Ruche.
     elec_last = _enedis_last_date()
     if elec_last is not None:
         last_date, age_h = elec_last
@@ -2687,7 +2687,7 @@ def update_home_status(_n, active_page):
 
     # ── Alerte NAS : données obsolètes (> 6 h) ────────────────────────────────
     # Même logique que l'alerte Enedis : silencieux si aucune donnée n'a jamais
-    # existé (NAS pas configuré côté data_broker), alerte seulement sur régression.
+    # existé (NAS pas configuré côté Ruche), alerte seulement sur régression.
     nas_entry = data_cache.read("nas.system")
     if nas_entry:
         age = time.time() - nas_entry["updated_at"]

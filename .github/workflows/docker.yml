@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/${{ github.repository }}
+  IMAGE: ghcr.io/${{ github.repository_owner }}/homeos-belvedere
   # La cible de déploiement est un Raspberry Pi 3 sous OS 64 bits → linux/arm64
   # (cf. README, « un RPi 3 nécessite un OS 64 bits »). amd64 sert au poste de
   # développement et au test de démarrage ci-dessous. Pour un RPi en 32 bits
@@ -98,7 +98,7 @@ jobs:
             type=ref,event=pr
             type=sha,format=short
           labels: |
-            org.opencontainers.image.title=HomeOS main_dashboard
+            org.opencontainers.image.title=HomeOS Belvédère
             org.opencontainers.image.description=Dashboard domotique principal (capteurs, météo, énergie, réseau, musique) pour installation auto-hébergée
 
       # Build amd64 seul, chargé dans le démon local, pour pouvoir le LANCER.
@@ -110,7 +110,7 @@ jobs:
           context: .
           platforms: linux/amd64
           load: true
-          tags: homeos-main-dashboard:ci
+          tags: homeos-belvedere:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -123,7 +123,7 @@ jobs:
           # 1001 — et SQLite a besoin d'écrire cache.db-wal/-shm même pour lire.
           mkdir -p ci-data ci-state ci-config && chmod 777 ci-data ci-state
 
-          # Le modèle sert de config.yml (monté en dossier, comme le deployer) :
+          # Le modèle sert de config.yml (monté en dossier, comme Majordome) :
           # ses secrets sont vides, donc Plex, le chatbot et l'envoi de modèles
           # restent inertes.
           cp config.example.yml ci-config/config.yml
@@ -131,7 +131,7 @@ jobs:
             -v "$PWD/ci-config:/app/config:ro" \
             -v "$PWD/ci-data:/app/data" \
             -v "$PWD/ci-state:/app/state" \
-            homeos-main-dashboard:ci
+            homeos-belvedere:ci
 
           for i in $(seq 1 30); do
             if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8050/)" = "200" ]; then
@@ -149,7 +149,7 @@ jobs:
 
           # Le titre de la page contient la version et le nom du logement :
           # sa présence prouve que config.yml a bien été lu et le layout construit.
-          curl -s http://127.0.0.1:8050/ | grep -q 'HomeOS v' \
+          curl -s http://127.0.0.1:8050/ | grep -q 'HomeOS Belvédère v' \
             || { echo "::error::page servie inattendue"; exit 1; }
           echo "✓ layout rendu"
 
@@ -184,7 +184,7 @@ jobs:
       # .dockerignore doit exclure config.yml, config/, state/ et data/.
       - name: Vérifier l'absence de données personnelles
         run: |
-          docker run --rm --entrypoint sh homeos-main-dashboard:ci \
+          docker run --rm --entrypoint sh homeos-belvedere:ci \
             -c 'test ! -f /app/config.yml && test -z "$(ls -A /app/config /app/data /app/state/models 2>/dev/null)"' \
             || { echo "::error::config.yml ou des données sont embarqués dans l image"; exit 1; }
           echo "✓ ni config.yml ni données embarquées"

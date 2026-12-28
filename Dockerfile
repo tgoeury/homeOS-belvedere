@@ -1,26 +1,26 @@
 # syntax=docker/dockerfile:1
 #
-# HomeOS main_dashboard — dashboard principal (lit data/cache.db, alimentée par
-# data_broker ; intégrations directes Plex/chatbot/confort/yt-dlp).
+# HomeOS Belvédère — dashboard principal (lit data/cache.db, alimentée par
+# Ruche ; intégrations directes Plex/chatbot/confort/yt-dlp).
 # Multi-arch : linux/amd64 (PC Ubuntu 22) et linux/arm64 (RPi 3 avec OS 64-bit)
 #
 # Build image locale :
-#   docker build -t homeos-main-dashboard .
+#   docker build -t homeos-belvedere .
 #
 # Dans homeOS, le conteneur est installé par le store du portail et lancé par
-# homeos-deployer (fiche portal/app/catalog/main_dashboard.yml). À la main :
-#   docker run -d --name homeos-main-dashboard \
+# homeos-majordome (fiche portal/app/catalog/belvedere.yml). À la main :
+#   docker run -d --name homeos-belvedere \
 #     -p 8050:8050 \
 #     -v $(pwd)/config:/app/config:ro \
-#     -v /chemin/vers/data_broker/data:/app/data \
+#     -v /chemin/vers/ruche/data:/app/data \
 #     -v $(pwd)/state:/app/state \
-#     homeos-main-dashboard
+#     homeos-belvedere
 #
 #   /app/config/config.yml  réglages (modèle : config.example.yml) ; absent = défauts
-#   /app/data               LE MÊME dossier que le data/ de data_broker, EN ÉCRITURE :
+#   /app/data               LE MÊME dossier que le data/ de Ruche, EN ÉCRITURE :
 #                           presets de minuteurs et journal yt-dlp dans cache.db,
 #                           téléchargements dans downloads/ (envoyés au NAS par
-#                           file_transfer) ; cache.db est en WAL, un montage :ro
+#                           Estafette) ; cache.db est en WAL, un montage :ro
 #                           empêcherait SQLite de l'ouvrir sans ses -wal/-shm
 #   /app/state              état propre au dashboard : models/ (modèles ONNX reçus
 #                           par POST /api/models)

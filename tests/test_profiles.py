@@ -21,7 +21,7 @@ for path in ("/", "/health"):
     r = client.get(path)
     print(path, r.status_code)
 print("PICKER" if "profile-picker.js" in client.get("/").get_data(as_text=True) else "NOPICKER")
-print("SERVICE" if 'data-service="main_dashboard"' in client.get("/").get_data(as_text=True) else "")
+print("SERVICE" if 'data-service="belvedere"' in client.get("/").get_data(as_text=True) else "")
 """
 
 

@@ -1,8 +1,8 @@
-# HomeOS main_dashboard — dépendances Python
+# HomeOS Belvédère — dépendances Python
 # pip install -r requirements.txt
 #
 # Pas de nmap ici : la collecte de données est déléguée à
-# data_broker (application indépendante), main_dashboard ne fait que lire
+# Ruche (application indépendante), Belvédère ne fait que lire
 # data/cache.db. paho-mqtt ne sert qu'à s'annoncer au portail homeOS
 # (homeos_announce.py).
 

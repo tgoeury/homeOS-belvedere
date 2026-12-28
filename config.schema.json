@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "main_dashboard — config.yml",
-  "description": "Réglages métier du dashboard principal. Les réglages de déploiement (broker MQTT, adresse publique, port, portail) viennent des variables d'environnement posées par le deployer et priment sur ce fichier.",
+  "title": "belvedere — config.yml",
+  "description": "Réglages métier du dashboard principal. Les réglages de déploiement (broker MQTT, adresse publique, port, portail) viennent des variables d'environnement posées par Majordome et priment sur ce fichier.",
   "type": "object",
   "additionalProperties": false,
   "patternProperties": {
@@ -39,7 +39,7 @@
           "minimum": -90,
           "maximum": 90,
           "title": "Latitude",
-          "description": "En degrés décimaux. Doit correspondre à celle de data_broker."
+          "description": "En degrés décimaux. Doit correspondre à celle de Ruche."
         },
         "longitude": {
           "type": "number",
@@ -47,7 +47,7 @@
           "minimum": -180,
           "maximum": 180,
           "title": "Longitude",
-          "description": "En degrés décimaux. Doit correspondre à celle de data_broker."
+          "description": "En degrés décimaux. Doit correspondre à celle de Ruche."
         },
         "label": {
           "type": "string",
@@ -59,7 +59,7 @@
     "server": {
       "type": "object",
       "title": "Serveur",
-      "description": "Lancement de développement (python app.py). Dans homeOS, le port est imposé par le deployer (HOMEOS_PUBLIC_PORT).",
+      "description": "Lancement de développement (python app.py). Dans homeOS, le port est imposé par Majordome (HOMEOS_PUBLIC_PORT).",
       "additionalProperties": false,
       "properties": {
         "host": {
@@ -168,13 +168,13 @@
     "energy": {
       "type": "object",
       "title": "Énergie (onglet Énergie)",
-      "description": "Consommation Enedis collectée par data_broker : ce dashboard ne fait que l'afficher.",
+      "description": "Consommation Enedis collectée par Ruche : ce dashboard ne fait que l'afficher.",
       "additionalProperties": false,
       "properties": {
         "enabled": {
           "type": "boolean",
           "title": "Onglet Énergie",
-          "description": "Affiche l'onglet Énergie (à activer si data_broker collecte Enedis)."
+          "description": "Affiche l'onglet Énergie (à activer si Ruche collecte Enedis)."
         },
         "price_kwh": {
           "type": "number",
@@ -306,13 +306,13 @@
     "models": {
       "type": "object",
       "title": "Modèles ONNX",
-      "description": "Réception des modèles du moteur de confort, envoyés par home_model (push_model.py).",
+      "description": "Réception des modèles du moteur de confort, envoyés par Athanor (push_model.py).",
       "additionalProperties": false,
       "properties": {
         "push_token": {
           "type": "string",
           "title": "Jeton d'envoi",
-          "description": "Jeton attendu par POST /api/models (à donner à home_model dans HOMEOS_MODELS_TOKEN). Vide = réception désactivée.",
+          "description": "Jeton attendu par POST /api/models (à donner à Athanor dans HOMEOS_MODELS_TOKEN). Vide = réception désactivée.",
           "x-homeos-secret": true
         }
       }
@@ -320,7 +320,7 @@
     "mqtt": {
       "type": "object",
       "title": "MQTT",
-      "description": "Broker de l'annonce au portail. Dans homeOS, l'hôte et le port sont imposés par le deployer.",
+      "description": "Broker de l'annonce au portail. Dans homeOS, l'hôte et le port sont imposés par Majordome.",
       "additionalProperties": false,
       "properties": {
         "host": {
@@ -355,7 +355,7 @@
       "type": "array",
       "x-homeos-shared": "maison.pieces",
       "title": "Pièces et capteurs",
-      "description": "Doit correspondre aux pièces de data_broker. Une pièce dont l'id commence par « ext- » est extérieure (exclue de l'onglet Confort).",
+      "description": "Doit correspondre aux pièces de Ruche. Une pièce dont l'id commence par « ext- » est extérieure (exclue de l'onglet Confort).",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -473,7 +473,7 @@
       "type": "object",
       "x-homeos-shared": "maison.zigbee",
       "title": "Appareils Zigbee",
-      "description": "friendly_name Zigbee2MQTT → {room: …, type: …} | {plant: …} | {window: …}. Doit correspondre à data_broker.",
+      "description": "friendly_name Zigbee2MQTT → {room: …, type: …} | {plant: …} | {window: …}. Doit correspondre à Ruche.",
       "additionalProperties": {
         "type": "object",
         "properties": {

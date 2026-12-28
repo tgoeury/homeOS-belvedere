@@ -2,7 +2,7 @@
 HomeOS — modules/model_store.py
 ═══════════════════════════════════════════════════════════════════════════════
 Réception des modèles ONNX du moteur de confort, envoyés par le lab
-(dev/home_model, commande push_model.py) — comme le MLOps de Vigie.
+(dev/athanor, commande push_model.py) — comme le MLOps de Vigie.
 
   POST /api/models
     Authorization: Bearer <models.push_token de config.yml>
@@ -13,7 +13,7 @@ Réception des modèles ONNX du moteur de confort, envoyés par le lab
 
 Chaque fichier est d'abord écrit dans MODELS_DIR/.incoming/, ouvert par
 onnxruntime et vérifié (métadonnée JSON `home_model_meta`, celle qu'écrit
-l'export de home_model). Seulement si TOUS les fichiers du bundle sont valides,
+l'export d'Athanor). Seulement si TOUS les fichiers du bundle sont valides,
 ils remplacent les anciens par os.replace (atomique, même système de fichiers),
 puis les caches du moteur de confort sont invalidés. Un bundle invalide ou
 partiel laisse donc l'ancien modèle en service.
@@ -61,7 +61,7 @@ def validate_model(path: Path) -> dict:
         raise BundleError(f"fichier ONNX illisible ({str(exc).splitlines()[0][:200]})") from None
     raw = sess.get_modelmeta().custom_metadata_map.get(META_KEY)
     if not raw:
-        raise BundleError(f"métadonnée « {META_KEY} » absente (modèle non exporté par home_model ?)")
+        raise BundleError(f"métadonnée « {META_KEY} » absente (modèle non exporté par Athanor ?)")
     try:
         meta = json.loads(raw)
     except ValueError:

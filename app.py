@@ -1,12 +1,12 @@
 """
-HomeOS main_dashboard — app.py
+HomeOS Belvédère — app.py
 Point d'entrée principal Dash.
 Lancement : python app.py
-Accès     : http://<host-machine>:<MAIN_DASHBOARD_PORT>  (8050 par défaut)
+Accès     : http://<host-machine>:<BELVEDERE_PORT>  (8050 par défaut)
 
 Ce dashboard ne détient plus de connexion live vers MQTT/OpenMeteo/Enedis/nmap/
 NextDNS/NAS Synology : il lit ces données dans data/cache.db, alimentée par le
-processus indépendant data_broker (voir ../data_broker). Plex, le chatbot
+processus indépendant Ruche (voir ../ruche). Plex, le chatbot
 Synology Chat, les minuteurs, yt-dlp et le moteur de confort restent des
 intégrations directes propres à cette application.
 """
@@ -18,7 +18,7 @@ from dash import Dash
 from flask import request as flask_request
 
 import config as CFG
-from config import DASH_HOST, MAIN_DASHBOARD_PORT, DASH_DEBUG, HOME_NAME
+from config import DASH_HOST, BELVEDERE_PORT, DASH_DEBUG, HOME_NAME
 from version import APP_VERSION
 
 _LOG_LEVEL = getattr(logging, os.environ.get("HOMEOS_LOG_LEVEL", "INFO").upper(), logging.INFO)
@@ -30,7 +30,7 @@ logging.basicConfig(
 
 app = Dash(
     __name__,
-    title=f"HomeOS v{APP_VERSION} — {HOME_NAME}",
+    title=f"HomeOS Belvédère v{APP_VERSION} — {HOME_NAME}",
     update_title=None,
     suppress_callback_exceptions=True,
 )
@@ -53,7 +53,7 @@ profiles.inject_picker(app)
 
 
 # ── Modèles ONNX du moteur de confort : POST /api/models ─────────────────────
-# Envoyés par le lab (home_model, push_model.py) avec le jeton models.push_token
+# Envoyés par le lab (Athanor, push_model.py) avec le jeton models.push_token
 # de config.yml ; jeton vide = route désactivée. Cf. modules/model_store.py.
 
 from modules import model_store  # noqa: E402
@@ -73,8 +73,8 @@ def health():
 from homeos_announce import announce  # noqa: E402
 
 announce(
-    "main_dashboard", "Main Dashboard",
-    port=MAIN_DASHBOARD_PORT,
+    "belvedere", "Belvédère",
+    port=BELVEDERE_PORT,
     description="Temps réel : capteurs, météo, énergie, musique",
     category="dashboard", icon="gauge", order=10, version=APP_VERSION,
     mqtt_host=getattr(CFG, "MQTT_BROKER_HOST", None),
@@ -86,7 +86,7 @@ announce(
 
 # ── Pré-fetch au démarrage ─────────────────────────────────────────────────────
 # Contrairement au dashboard historique, il n'y a plus de MQTT/météo/réseau à
-# pré-chauffer ici (data_broker s'en charge) — seule la connexion Plex, propre
+# pré-chauffer ici (Ruche s'en charge) — seule la connexion Plex, propre
 # à cette application, bénéficie d'un warmup pour ne pas bloquer le premier
 # rendu de la page Musique.
 
@@ -209,9 +209,9 @@ app.clientside_callback(
 if __name__ == "__main__":
     # app.run() = serveur de développement werkzeug (d'où son avertissement au
     # démarrage). En production, servir `app:server` avec gunicorn — cf. README.
-    logging.info("HomeOS main_dashboard démarrage — http://%s:%s", DASH_HOST, MAIN_DASHBOARD_PORT)
+    logging.info("HomeOS Belvédère démarrage — http://%s:%s", DASH_HOST, BELVEDERE_PORT)
     app.run(
         host=DASH_HOST,
-        port=MAIN_DASHBOARD_PORT,
+        port=BELVEDERE_PORT,
         debug=DASH_DEBUG,
     )

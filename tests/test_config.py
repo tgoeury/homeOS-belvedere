@@ -15,7 +15,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-PORTAL_CATALOG = ROOT.parent / "portal" / "app" / "catalog" / "main_dashboard.yml"
+PORTAL_CATALOG = ROOT.parent / "portal" / "app" / "catalog" / "belvedere.yml"
 
 _DEPLOY_VARS = ("HOMEOS_MQTT_HOST", "HOMEOS_MQTT_PORT", "HOMEOS_PUBLIC_PORT", "HOMEOS_CONFIG_FILE")
 
@@ -91,7 +91,7 @@ def test_deployment_env_wins(tmp_path):
     cfg.write_text("mqtt:\n  host: ancien\n  port: 1884\nserver:\n  port: 9000\n", encoding="utf-8")
     c = _constants(cfg, HOMEOS_MQTT_HOST="192.168.1.19", HOMEOS_MQTT_PORT="1883",
                    HOMEOS_PUBLIC_PORT="8050")
-    assert (c["MQTT_BROKER_HOST"], c["MQTT_BROKER_PORT"], c["MAIN_DASHBOARD_PORT"]) == \
+    assert (c["MQTT_BROKER_HOST"], c["MQTT_BROKER_PORT"], c["BELVEDERE_PORT"]) == \
         ("192.168.1.19", 1883, 8050)
 
 
@@ -120,7 +120,7 @@ def test_every_legacy_constant_is_defined(tmp_path):
     c = _constants(tmp_path / "absent.yml")
     needed = {
         "HOME_NAME", "GEO_LATITUDE", "GEO_LONGITUDE", "GEO_LABEL", "DASH_HOST", "DASH_DEBUG",
-        "MAIN_DASHBOARD_PORT", "INTERVAL_CLOCK_MS", "INTERVAL_SENSORS_MS", "INTERVAL_SYSTEM_MS",
+        "BELVEDERE_PORT", "INTERVAL_CLOCK_MS", "INTERVAL_SENSORS_MS", "INTERVAL_SYSTEM_MS",
         "INTERVAL_WEATHER_MS", "INTERVAL_MINUTEURS_MS", "INTERVAL_CHATBOT_MS", "PLEX_HOST",
         "PLEX_PORT", "PLEX_TOKEN", "PLEX_SERVER_NAME", "PLEX_HOME_USER", "ENEDIS_ENABLED",
         "ELECTRICITY_PRICE_KWH", "SYNOLOGY_CHAT_WEBHOOK_URL", "SYNOLOGY_CHAT_TOKEN",

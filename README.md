@@ -1,4 +1,4 @@
-# HomeOS — main_dashboard
+# HomeOS — Belvédère
 
 Dashboard domotique auto-hébergé, pensé pour tourner en kiosque sur une tablette
 murale et un Raspberry Pi. Interface Dash/Plotly à l'esthétique « cyberpunk »,
@@ -16,7 +16,7 @@ agent conversationnel · planification volets/fenêtres par modèle prédictif.
 
 ## Sommaire
 
-- [HomeOS — main\_dashboard](#homeos--main_dashboard)
+- [HomeOS — Belvédère](#homeos--belvédère)
   - [Sommaire](#sommaire)
   - [À quoi sert ce dépôt](#à-quoi-sert-ce-dépôt)
   - [Place dans l'écosystème HomeOS](#place-dans-lécosystème-homeos)
@@ -48,9 +48,9 @@ agent conversationnel · planification volets/fenêtres par modèle prédictif.
 
 ## À quoi sert ce dépôt
 
-`main_dashboard` est **l'interface** de HomeOS. Il ne collecte presque rien
+`belvedere` est **l'interface** de HomeOS. Il ne collecte presque rien
 lui-même : il lit une base SQLite (`data/cache.db`) alimentée par un processus
-séparé, `data_broker`, et se contente de la mettre en forme.
+séparé, `ruche`, et se contente de la mettre en forme.
 
 Cette séparation est le choix structurant du projet. Elle permet :
 
@@ -69,25 +69,25 @@ les minuteurs, le téléchargeur yt-dlp et le moteur de confort.
 ```
                        ┌──────────────────────────┐
   MQTT / Zigbee2MQTT   │                          │
-  OpenMeteo            │       data_broker        │   collecte, écrit
+  OpenMeteo            │       ruche        │   collecte, écrit
   Enedis               │        (port 8060)       │   ───────────────►┐
   NextDNS / nmap       │                          │                   │
   NAS Synology         └──────────────────────────┘                   │
                                                               ┌───────▼────────┐
                        ┌──────────────────────────┐           │ data/cache.db  │
-  Plex ────────────────┤     main_dashboard       │ lit       │   (SQLite)     │
+  Plex ────────────────┤     belvedere       │ lit       │   (SQLite)     │
   Synology Chat  ──────┤       (port 8050)        │◄──────────┤                │
   yt-dlp / ONNX  ──────┤        ce dépôt          │           └───────▲────────┘
                        └──────────────────────────┘                   │
                                                                       │
                        ┌──────────────────────────┐           lit     │
-                       │   extended_dashboard     │◄─────────────────-┘
+                       │   almanach     │◄─────────────────-┘
                        │       (port 8070)        │
                        └──────────────────────────┘
 ```
 
 Les trois services partagent le fichier `data/cache.db` (le `data/` de
-data_broker, monté dans chacun) ; chacun a **son propre `config.yml`**, limité aux
+Ruche, monté dans chacun) ; chacun a **son propre `config.yml`**, limité aux
 clés qu'il utilise.
 
 ## Les dix onglets
@@ -96,7 +96,7 @@ clés qu'il utilise.
 |---|---|---|
 | **Accueil** | Météo extérieure, 3 capteurs au choix, lecteur musical, journal d'alertes, périphériques réseau | `cache.db` |
 | **Capteurs** | Un panneau dépliable par pièce : température, hygrométrie, température ressentie, tendance sur 1 h, plantes, fenêtres, historique 24 h | `cache.db` |
-| **Météo** | Conditions courantes, prévisions 7 jours, courbe horaire, comparaison intérieur/extérieur | `cache.db` (OpenMeteo via data_broker) |
+| **Météo** | Conditions courantes, prévisions 7 jours, courbe horaire, comparaison intérieur/extérieur | `cache.db` (OpenMeteo via Ruche) |
 | **Musique** | Lecteur Plex (lecture dans le navigateur), recherche, artistes, playlists, file d'attente, téléchargeur yt-dlp avec éditeur de tags ID3 | Plex (direct) |
 | **Minuteurs** | Minuteurs multiples, presets classés par fréquence d'usage, alarme sonore et modal d'expiration | mémoire + `cache.db` |
 | **Confort** | Plage de température souhaitée par pièce, puis inférence ONNX proposant un plan volets/fenêtres sur 24 h | modèle ONNX local |
@@ -115,8 +115,8 @@ Prérequis : **Python 3.10+**, et `ffmpeg` si vous voulez le
 téléchargeur audio de l'onglet Musique.
 
 ```bash
-git clone <url-du-dépôt> main_dashboard
-cd main_dashboard
+git clone <url-du-dépôt> belvedere
+cd belvedere
 
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -127,7 +127,7 @@ $EDITOR config/config.yml  # cf. section Configuration
 HOMEOS_CONFIG_FILE=config/config.yml python app.py   # http://<machine>:8050
 ```
 
-`data_broker` doit tourner en parallèle et écrire dans le **même**
+`ruche` doit tourner en parallèle et écrire dans le **même**
 `data/cache.db`, sans quoi tous les indicateurs resteront à `--` / `DOWN`. Le
 dashboard démarre quand même : il affiche l'absence de données plutôt que de
 refuser de se lancer.
@@ -142,8 +142,8 @@ pose les anciennes constantes (`HOME_NAME`, `ROOMS`, `PLEX_TOKEN`…) pour le co
 qui fait `import config as CFG`.
 
 - **Emplacement** : `HOMEOS_CONFIG_FILE`, sinon `/app/config/config.yml` (dossier
-  `config/` monté en lecture seule par homeOS-deployer). Dans homeOS, il s'édite
-  depuis le portail : *Installés → main_dashboard → Configuration*.
+  `config/` monté en lecture seule par Majordome). Dans homeOS, il s'édite
+  depuis le portail : *Installés → Belvédère → Configuration*.
 - **Fichier absent** : le dashboard démarre avec les défauts et le signale
   (avertissement `homeos_config`).
 - **Fichier invalide** (YAML cassé, clé inconnue, mauvais type) : message clair
@@ -156,7 +156,7 @@ qui fait `import config as CFG`.
     alerts.temp_mni : clé inconnue
     plex.port : « abc » n'est pas un entier
   ```
-- **Déploiement** : les variables posées par le deployer priment sur le fichier —
+- **Déploiement** : les variables posées par Majordome priment sur le fichier —
   `HOMEOS_MQTT_HOST` / `HOMEOS_MQTT_PORT` (`mqtt.host` / `mqtt.port`),
   `HOMEOS_PUBLIC_PORT` (`server.port`, port annoncé au portail), et, lues
   directement par les SDK, `HOMEOS_PUBLIC_HOST`, `HOMEOS_PUBLIC_URL`,
@@ -170,17 +170,17 @@ qui fait `import config as CFG`.
 | Clé | Rôle |
 |---|---|
 | `home.name` | Libellé de la barre supérieure et du titre de l'onglet |
-| `geo.latitude`, `geo.longitude`, `geo.label` | Position solaire du moteur de confort — doit correspondre à data_broker ; étiquette de la page Météo |
+| `geo.latitude`, `geo.longitude`, `geo.label` | Position solaire du moteur de confort — doit correspondre à Ruche ; étiquette de la page Météo |
 | `server.host`, `server.port`, `server.debug` | Serveur de développement (`python app.py`) ; `server.port` est aussi le port annoncé |
 | `intervals_ms.*` | Cadence de rafraîchissement de chaque famille de callbacks |
 | `plex.*` | Serveur Plex ; `plex.token` vide désactive l'onglet Musique |
-| `energy.enabled`, `energy.price_kwh` | Onglet Énergie — c'est data_broker qui interroge Enedis : aucun jeton Enedis ici |
+| `energy.enabled`, `energy.price_kwh` | Onglet Énergie — c'est Ruche qui interroge Enedis : aucun jeton Enedis ici |
 | `synology_chat.*`, `chatbot.api_url` | Agent conversationnel ; `synology_chat.token` protège `/webhook/chat` |
 | `alerts.*` | Seuils de couleur et d'alerte (température, hygrométrie, humidité du sol, frigo/congélateur) |
 | `comfort.n_candidates` | Plannings évalués par calcul du moteur de confort |
 | `models.push_token` | Jeton de `POST /api/models` (envoi des modèles par le lab) ; vide = route désactivée |
-| `mqtt.*` | Broker de l'annonce au portail (le deployer impose hôte et port) |
-| `rooms`, `zigbee_devices` | **Doivent correspondre à la config de data_broker** |
+| `mqtt.*` | Broker de l'annonce au portail (Majordome impose hôte et port) |
+| `rooms`, `zigbee_devices` | **Doivent correspondre à la config de Ruche** |
 
 ### Déclarer une pièce et ses capteurs
 
@@ -238,7 +238,7 @@ autres.
 ### Reprendre un ancien config.py
 
 Pour la bascule, `tools/convert_config.py` convertit l'ancien `config.py`
-(partagé avec data_broker et extended_dashboard) en `config.yml` :
+(partagé avec Ruche et Almanach) en `config.yml` :
 
 ```bash
 python tools/convert_config.py ancien/config_dashboard.py config/config.yml
@@ -297,12 +297,12 @@ détail dans `portal/README.md`, section *Profils*) :
   lu dans un callback par `modules.profiles.current_profile_id()` ;
 - la préférence globale `theme` du profil est appliquée dans la page par
   `assets/00-homeos-theme.js` (thèmes de la charte homeOS). Aucune préférence propre pour l'instant ; elles iront sous le
-  scope `main_dashboard` (`homeos_profiles.get_prefs` / `set_prefs`).
+  scope `belvedere` (`homeos_profiles.get_prefs` / `set_prefs`).
 
 ## Modèles du moteur de confort
 
 Les modèles ONNX ne sont plus montés depuis un dossier `home_model/` : le lab
-(`dev/home_model`) les **envoie** au dashboard, comme le MLOps de Vigie.
+(`dev/athanor`) les **envoie** au dashboard, comme le MLOps de Vigie.
 
 ```
 POST /api/models                     (multipart : champs limited et/ou full)
@@ -315,7 +315,7 @@ Authorization: Bearer <models.push_token>
 
 Chaque fichier est écrit dans `MODELS_DIR/.incoming/`, ouvert par onnxruntime et
 doit porter la métadonnée JSON `home_model_meta` (celle de l'export de
-home_model). **Tout ou rien** : si un seul fichier du bundle est invalide, rien
+Athanor). **Tout ou rien** : si un seul fichier du bundle est invalide, rien
 n'est installé et l'ancien modèle reste en service. Sinon les fichiers remplacent
 les anciens par `os.replace` (atomique) et les caches du moteur (session ONNX,
 plans mémorisés) sont vidés : le calcul suivant utilise le nouveau modèle.
@@ -331,21 +331,21 @@ HOMEOS_MODELS_TOKEN=… python push_model.py --url http://<rpi>:8050 --limited c
 ## Déploiement Docker
 
 ```bash
-docker build -t homeos-main-dashboard .
+docker build -t homeos-belvedere .
 
-docker run -d --name homeos-main-dashboard \
+docker run -d --name homeos-belvedere \
   -p 8050:8050 \
   -v $(pwd)/config:/app/config:ro \
-  -v /srv/homeos/services/data_broker/data:/app/data \
+  -v /srv/homeos/services/ruche/data:/app/data \
   -v $(pwd)/state:/app/state \
-  homeos-main-dashboard
+  homeos-belvedere
 ```
 
 - `/app/config` : dossier contenant `config.yml` (monté en dossier, pas en
   fichier : un remplacement atomique garderait sinon l'ancien inode).
-- `/app/data` : **le `data/` de data_broker**, **en écriture** — presets de
+- `/app/data` : **le `data/` de Ruche**, **en écriture** — presets de
   minuteurs et journal yt-dlp dans `cache.db`, téléchargements yt-dlp dans
-  `downloads/` (envoyés au NAS par file_transfer). `cache.db` est en WAL : même
+  `downloads/` (envoyés au NAS par Estafette). `cache.db` est en WAL : même
   pour lire, SQLite a besoin de ses fichiers `-wal`/`-shm`, qu'un montage `:ro`
   empêcherait de créer.
 - `/app/state` : état propre au dashboard, aujourd'hui `models/`.
@@ -354,9 +354,9 @@ L'image est multi-arch (amd64 et arm64) ; un RPi 3 nécessite un OS 64 bits.
 
 ### Dans homeOS (store du portail)
 
-La fiche `portal/app/catalog/main_dashboard.yml` décrit l'installation par le
-store : port 8050, dépendance `data_broker`, montages ci-dessus
-(`../data_broker/data:/app/data`, `./data:/app/state`, `./config:/app/config:ro`),
+La fiche `portal/app/catalog/belvedere.yml` décrit l'installation par le
+store : port 8050, dépendance `ruche`, montages ci-dessus
+(`../ruche/data:/app/data`, `./data:/app/state`, `./config:/app/config:ro`),
 variables de déploiement, schéma et modèle de `config.yml` (copies de
 `config.schema.json` et `config.example.yml`, vérifiées par
 `tests/test_config.py::test_catalog_entry_in_sync`). Toute modification du
@@ -542,7 +542,7 @@ L'essentiel du gain vient d'un seul défaut : l'état « connecté à la base »
 chaque source était calculé par un `COUNT(*)` et un `GROUP BY name` sur toute la
 table `history`, exécuté **deux fois par source et par appel** — soit six
 parcours complets de 231 000 lignes toutes les 5 secondes. La même information se
-lit dans la table `cache`, qui tient une ligne par clé et que `data_broker` écrit
+lit dans la table `cache`, qui tient une ligne par clé et que `ruche` écrit
 *dans la même transaction* que l'historique : 46 ms deviennent 0,05 ms pour une
 réponse identique.
 
@@ -625,11 +625,11 @@ une image dont les tests échouent.
 - Le moteur de confort suppose volets et fenêtres **fermés** en état initial :
   les actionneurs ne sont pas encore intégrés, il propose un plan sans savoir
   lire l'état réel.
-- Les sources collectées par `data_broker` (MQTT, météo, DNS, Enedis…) ne sont
+- Les sources collectées par `ruche` (MQTT, météo, DNS, Enedis…) ne sont
   plus supervisées une par une : la topbar n'affiche que l'accès à la base
   (`DATABASE`) et la page Système la fraîcheur de sa donnée la plus récente. Une
   source qui décroche seule n'est donc visible que par ses données figées, ou
-  dans le mini-dashboard de `data_broker`.
+  dans le mini-dashboard de `ruche`.
 - Un seul worker gunicorn est supporté (état en mémoire).
 
 ## Licence

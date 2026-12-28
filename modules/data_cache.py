@@ -22,7 +22,7 @@ Séries history (name) :
   weather_temperature / humidity / wind_speed / pressure / sky
   weather_temperature_daily_mean — moyennes journalières extérieures
                                    (backfill OpenMeteo archive, cf.
-                                   extended_dashboard/tools/fetch_weather_history.py)
+                                   almanach/tools/fetch_weather_history.py)
   network_devices_count / dns_blocked / dns_rate
   enedis_daily
 """
@@ -75,7 +75,7 @@ class DataCache:
             # PRAGMA non fatals : journal_mode=WAL écrit dans l'en-tête du
             # fichier, donc échoue sur une base montée en lecture seule (les
             # dashboards peuvent la monter :ro). Le mode WAL est de toute façon
-            # persistant — la base créée par data_broker l'est déjà. Sans ce
+            # persistant — la base créée par Ruche l'est déjà. Sans ce
             # garde-fou, l'exception du PRAGMA faisait échouer TOUTES les
             # lectures suivantes de la connexion.
             for pragma in ("PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL"):
@@ -88,7 +88,7 @@ class DataCache:
     def _init_db(self) -> None:
         """
         Crée le schéma si besoin. Tolérant à l'échec : les dashboards (main et
-        extended) ne sont que des LECTEURS de la base créée par data_broker, et
+        extended) ne sont que des LECTEURS de la base créée par Ruche, et
         peuvent la monter en lecture seule (docker run -v …/data:/app/data:ro).
         Dans ce cas les CREATE … IF NOT EXISTS échouent, sans que ce soit une
         erreur : le schéma est déjà là. On journalise et on continue — planter à
@@ -133,7 +133,7 @@ class DataCache:
             # Mesuré sur une base de 41 Mo, cache chaud : 206 ms → 140 ms pour
             # 79 000 points ; le gain est plus net à froid. Coût : ~25 % de
             # taille de base en plus, et un index à maintenir en écriture
-            # (quelques centaines de lignes/minute côté data_broker).
+            # (quelques centaines de lignes/minute côté Ruche).
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_history_name_ts_value "
                 "ON history(name, ts, value)"
@@ -390,7 +390,7 @@ class DataCache:
         La table cache tient une ligne par clé (~80 en exploitation) : la lire
         intégralement coûte ~0,05 ms, contre ~92 ms pour chercher le MAX(ts) des
         séries history équivalentes. Les deux tables étant écrites dans la MÊME
-        transaction par data_broker (cf. record_measurements), la réponse est
+        transaction par Ruche (cf. record_measurements), la réponse est
         identique.
         """
         try:
@@ -409,7 +409,7 @@ class DataCache:
 
         Sert l'indicateur de fraîcheur globale "database" (topbar + page
         Système). Comme newest_cache_ts, s'appuie sur `cache` (~80 lignes) et
-        non sur `history` : data_broker écrit les deux dans la même transaction.
+        non sur `history` : Ruche écrit les deux dans la même transaction.
         """
         try:
             with self._lock, self._connect() as conn:
@@ -462,7 +462,7 @@ class DataCache:
             if (now - latest) > STALE_THRESHOLDS[cat]
         }
 
-    # ── Statistiques (mini-dashboard data_broker) ─────────────────────────────
+    # ── Statistiques (mini-dashboard Ruche) ─────────────────────────────
 
 
 

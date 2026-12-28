@@ -1,10 +1,10 @@
 """
-HomeOS main_dashboard — modules/db_status.py
+HomeOS Belvédère — modules/db_status.py
 Statut "connecté à la base de données" pour les données centralisées par
-data_broker (MQTT/Zigbee2MQTT, météo, Enedis…).
+Ruche (MQTT/Zigbee2MQTT, météo, Enedis…).
 
-main_dashboard ne détient plus les connexions directes à ces services — il ne
-fait que lire data/cache.db, écrit par le processus data_broker indépendant.
+Belvédère ne détient plus les connexions directes à ces services — il ne
+fait que lire data/cache.db, écrit par le processus Ruche indépendant.
 Ce module remplace donc les anciennes sondes systemctl/process/TCP.
 
 Deux lectures, deux échelles de temps :
@@ -50,7 +50,7 @@ UP, OUTDATED, DOWN = "UP", "OUTDATED", "DOWN"
 _STATE_COLORS = {UP: CP["green"], OUTDATED: CP["orange"], DOWN: CP["red"]}
 
 # Préfixes des clés de la table `cache` témoignant de l'activité Zigbee2MQTT.
-# data_broker écrit `cache` et `history` dans la même transaction (cf.
+# Ruche écrit `cache` et `history` dans la même transaction (cf.
 # DataCache.record_measurements) : la clé cache la plus récente a donc le même
 # horodatage que la dernière ligne history de la série correspondante.
 _ZIGBEE_PREFIXES = ("sensor.", "plant.", "window.")

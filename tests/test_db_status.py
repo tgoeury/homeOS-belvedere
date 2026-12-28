@@ -23,9 +23,9 @@ def _patched(dc):
 
 
 def _record_sensor(dc, key: str, value, age_s: float = 0.0) -> None:
-    """Reproduit ce que data_broker écrit pour une mesure Zigbee : la dernière
+    """Reproduit ce que Ruche écrit pour une mesure Zigbee : la dernière
     valeur connue dans `cache` ET le point de série dans `history`, au même
-    horodatage (cf. DataCache.record_measurements côté data_broker)."""
+    horodatage (cf. DataCache.record_measurements côté Ruche)."""
     ts = time.time() - age_s
     dc.write(key, value, "°C", "test")
     dc.log_raw(key.replace(".", "_"), ts, value, "°C", "test")
